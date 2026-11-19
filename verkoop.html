@@ -3469,6 +3469,11 @@ async function afronden(){
     //    op de primaire (eerste) rij. Zo behoudt het dashboard de marge per item.
     const verkoopIds=[];
     const leverData=_leverData();
+    // De rijen gaan in één keer naar de database, en die eist dat ALLE rijen dezelfde
+    // velden hebben ("All object keys must match", HTTP 400). Leverdata hoort alleen op de
+    // primaire rij (anders toont Ritten één rit per item), dus de andere rijen krijgen
+    // dezelfde velden leeg. Zonder dit faalde elke verkoop met 2+ items (15 nov 2026).
+    const leverLeeg=Object.fromEntries(Object.keys(leverData).map(k=>[k,null]));
     const verkoopRijen=STATE.regels.map((r,idx)=>{
       const vid=idx===0?verkoopId:_genId();
       verkoopIds.push(vid);
@@ -3494,7 +3499,7 @@ async function afronden(){
         btw_methode:STATE.btwMethode||'marge',
         bruto_marge:brutoRij,netto_marge:nettoRij,btw:btwRij,netto_na_btw:nettoRij-btwRij,
         datum_registratie:new Date().toISOString(),
-        ...(idx===0?leverData:{})
+        ...(idx===0?leverData:leverLeeg)
       };
     });
     // Factuur-brede BTW = som van de per-rij-BTW, zodat facturen.btw_bedrag exact
