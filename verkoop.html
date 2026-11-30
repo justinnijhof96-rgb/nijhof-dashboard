@@ -1624,6 +1624,17 @@ async function laadVoorraad(){
 function _klantNaam(item){ return (item&&(item.adv_titel||item.naam))||''; }
 // Naam voor deze verkoopregel: handmatige aanpassing bij het verkopen gaat vóór, anders _klantNaam.
 function _regelNaam(r){ return (r&&r.naam&&r.naam.trim())?r.naam.trim():_klantNaam(r&&r.item); }
+// Tikkie-omschrijving voor een openstaande betaling van een al afgeronde verkoop: de naam die
+// de klant op de factuur zag (zonder "(NB-…)"). Oude facturen dragen soms nog de interne naam;
+// dan gaat de advertentietitel voor. De interne inkoopnaam is alleen het laatste redmiddel.
+function _tikkieProductNaam(factuurNaam,item){
+  const intern=String((item&&item.naam)||'').trim();
+  let f=String(factuurNaam||'').trim();
+  const art=item&&item.artikelnummer;
+  if(art&&f.endsWith(' ('+art+')'))f=f.slice(0,-(art.length+3)).trim();
+  if(f&&f!==intern)return f;
+  return (item&&item.adv_titel)||f||intern;
+}
 
 function renderItems(){
   const lijst=$('items-lijst');
@@ -2175,8 +2186,9 @@ function _tikkieDefaultKeuze(opts){
   return i>=0?i:0;
 }
 function _tikkieOmschrijving(){
-  // Klant ziet de productnaam; het factuurnummer gaat als referentie (Kenmerk) mee.
-  const namen=(STATE.regels||[]).map(r=>r&&r.item&&r.item.naam).filter(Boolean);
+  // Klant ziet dezelfde productnaam als op de factuur (advertentietitel of handmatig aangepast),
+  // NOOIT onze interne inkoopnaam. Het factuurnummer gaat als referentie (Kenmerk) mee.
+  const namen=(STATE.regels||[]).map(r=>r&&r.item&&_regelNaam(r)).filter(Boolean);
   if(!namen.length)return 'Nijhof Brothers';
   return namen.length===1?namen[0]:namen.length+' artikelen';
 }
@@ -2577,17 +2589,23 @@ async function laadDebiteuren(){
     const verk=vkIds.length?(await _restGet('verkopen?select=*&id=in.'+idList).catch(()=>[])):[];
     const verkMap={};verk.forEach(v=>verkMap[v.id]=v);
     // Klant + factuurnummer komen van de facturen-tabel (verkopen hebben zelf geen klant_id)
-    const fact=vkIds.length?(await _restGet('facturen?select=verkoop_id,factuurnummer,klant_naam,klant_email&verkoop_id=in.'+idList).catch(()=>[])):[];
+    const fact=vkIds.length?(await _restGet('facturen?select=verkoop_id,factuurnummer,klant_naam,klant_email,product_naam&verkoop_id=in.'+idList).catch(()=>[])):[];
     DEB_FACTMAP={};fact.forEach(f=>{if(!DEB_FACTMAP[f.verkoop_id])DEB_FACTMAP[f.verkoop_id]=f;});
     const itIds=[...new Set(verk.map(v=>v.item_id).filter(Boolean))];
-    const items=itIds.length?(await _restGet('items?select=id,naam&id=in.('+itIds.map(id=>encodeURIComponent(id)).join(',')+')').catch(()=>[])):[];
-    const itMap={};items.forEach(it=>itMap[it.id]=it.naam);
+    const itIn='('+itIds.map(id=>encodeURIComponent(id)).join(',')+')';
+    const items=itIds.length?(await _restGet('items?select=id,naam,artikelnummer&id=in.'+itIn).catch(()=>[])):[];
+    // Advertentietitels erbij: de Tikkie toont de klant de advertentienaam, niet onze inkoopnaam.
+    const advs=itIds.length?((await _restGet('advertenties?select=item_id,ai_titel&item_id=in.'+itIn).catch(()=>[]))||[]):[];
+    const advMap={};advs.forEach(a=>{if(a.ai_titel&&a.ai_titel.trim())advMap[a.item_id]=a.ai_titel.trim();});
+    const itMap={},itObj={};items.forEach(it=>{itMap[it.id]=it.naam;itObj[it.id]={...it,adv_titel:advMap[it.id]||null};});
     const groepen={};
     term.forEach(t=>{
       let g=groepen[t.verkoop_id];
       if(!g){
         const v=verkMap[t.verkoop_id]||{}, f=DEB_FACTMAP[t.verkoop_id]||{};
-        g=groepen[t.verkoop_id]={verkoop:v,factuur:f,naam:f.klant_naam||'Onbekende klant',factNr:v.factuur||f.factuurnummer||'',product:v.item_id?(itMap[v.item_id]||''):'',totaal:Number(v.factuur_totaal||v.verkoopprijs||v.totaal)||0,termijnen:[],open:0,cat:'overig'};
+        g=groepen[t.verkoop_id]={verkoop:v,factuur:f,naam:f.klant_naam||'Onbekende klant',factNr:v.factuur||f.factuurnummer||'',product:v.item_id?(itMap[v.item_id]||''):'',
+          tikkieNaam:_tikkieProductNaam(f.product_naam,v.item_id?itObj[v.item_id]:null), // wat de klant in de Tikkie ziet
+          totaal:Number(v.factuur_totaal||v.verkoopprijs||v.totaal)||0,termijnen:[],open:0,cat:'overig'};
       }
       g.termijnen.push(t);g.open+=Number(t.bedrag)||0;
     });
@@ -2776,11 +2794,11 @@ async function _markeerTikkieBetaald(){
 }
 async function maakTikkieTermijn(gi,ti,btn){
   const g=DEBITEUREN[gi];if(!g)return;const t=g.termijnen[ti];if(!t)return;
-  await _maakTikkieVoor(Math.round((Number(t.bedrag)||0)*100),g.factNr,g.product,btn,[t.id].filter(Boolean));
+  await _maakTikkieVoor(Math.round((Number(t.bedrag)||0)*100),g.factNr,g.tikkieNaam||g.product,btn,[t.id].filter(Boolean));
 }
 async function maakTikkieDebiteur(gi,btn){
   const g=DEBITEUREN[gi];if(!g)return;
-  await _maakTikkieVoor(Math.round((g.open||0)*100),g.factNr,g.product,btn,g.termijnen.map(t=>t.id).filter(Boolean));
+  await _maakTikkieVoor(Math.round((g.open||0)*100),g.factNr,g.tikkieNaam||g.product,btn,g.termijnen.map(t=>t.id).filter(Boolean));
 }
 // ── Handmatig bedrag aanpassen ────────────────────────────────────
 // Bijv. als er al contant/pin is aanbetaald en de Tikkie voor een lager
@@ -2842,7 +2860,7 @@ async function _debTikkieAfrekenen(gi,btn){
   const s=_debAfrekenSplit(gi);
   if(!(s.totaal>0)){toast('Vul een geldig totaalbedrag in','#dc2626');const inp=document.getElementById('deb-tot-'+gi);if(inp){inp.focus();inp.select();}return;}
   const extra=(s.etage>0||s.fooi>0)?{etage:s.etage,fooi:s.fooi,verkoopId:(g.verkoop&&g.verkoop.id)||null,klant:g.naam||'',factNr:g.factNr||''}:null;
-  await _maakTikkieVoor(Math.round(s.totaal*100),g.factNr,g.product,btn,g.termijnen.map(t=>t.id).filter(Boolean),extra);
+  await _maakTikkieVoor(Math.round(s.totaal*100),g.factNr,g.tikkieNaam||g.product,btn,g.termijnen.map(t=>t.id).filter(Boolean),extra);
 }
 // Boekt fooi/etage als losse extra-inkomsten (los van de factuur). Faalt stil zodat
 // een boek-fout de Tikkie zelf niet blokkeert.

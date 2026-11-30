@@ -28,6 +28,20 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+// Tikkie staat max 35 tekens toe; advertentietitels zijn tot 60 lang. Niet midden in een
+// woord afkappen ("…velvet grijs | Comfo"): eerst het deel vóór het eerste scheidingsteken
+// (" | ", " - ", " – ", ", "), anders tot het laatste hele woord.
+function kortAf(tekst: string, max = 35): string {
+  const s = tekst.replace(/\s+/g, " ").trim();
+  if (s.length <= max) return s;
+  const kop = s.split(/\s[|\-–—]\s|,\s/)[0].trim();
+  if (kop.length >= 12 && kop.length <= max) return kop;
+  const knip = s.slice(0, max + 1);
+  const spatie = knip.lastIndexOf(" ");
+  const uit = spatie >= 12 ? knip.slice(0, spatie) : s.slice(0, max);
+  return uit.replace(/[\s,;:|\-–—+(&]+$/, "").trim();
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
 
@@ -43,7 +57,7 @@ Deno.serve(async (req: Request) => {
 
     const body = await req.json().catch(() => ({}));
     const bedragCent = Math.round(Number(body?.bedrag_cent) || 0);
-    const omschrijving = String(body?.omschrijving || "").slice(0, 35).trim(); // Tikkie-limiet: 35 tekens
+    const omschrijving = kortAf(String(body?.omschrijving || "")); // Tikkie-limiet: 35 tekens
     const referentie = body?.referentie ? String(body.referentie).slice(0, 35) : undefined;
     if (bedragCent <= 0) return json({ error: "bedrag_cent moet groter dan 0 zijn" }, 400);
     if (!omschrijving) return json({ error: "omschrijving ontbreekt" }, 400);
