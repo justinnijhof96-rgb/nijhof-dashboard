@@ -640,7 +640,7 @@ function administratieScherm(){
           bedragCel(b),
           h('td',null,openKnop(b,'Bon'))))))):h('p',{class:'leeg'},alle.length?'Geen bonnen in deze periode.':'Nog geen bonnen. Een bon voeg je toe in de verkoop-app onder Bonnetje: foto maken, de app leest hem uit.')));
 
-  /* Facturen uit de mail (postvakken worden elke 3 uur opgehaald) */
+  /* Facturen uit de mail (postvakken worden elke dag om 07:00 opgehaald) */
   const mail=DATA.mail&&typeof DATA.mail==='object'?DATA.mail:{};
   const vakken=Array.isArray(mail.postvakken)?mail.postvakken:[];
   const gekoppeld=vakken.some(v=>v.ok);
