@@ -147,6 +147,10 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
       <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A6 6 0 0 1 14.2 5.6M15 10.5A6 6 0 0 1 3.8 12.4"/><path d="M14.5 2.5v3.4h-3.4M3.5 15.5v-3.4h3.4"/></svg>
       Tweedehands <small>marge</small>
     </a>
+    <a class="side-link" href="#voorraad" id="nav-voorraad" data-lijn="tweedehands">
+      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5 9 2.5l6.5 3v7L9 15.5l-6.5-3z"/><path d="M2.5 5.5 9 8.5l6.5-3M9 8.5v7"/></svg>
+      Voorraad <small>2ehands</small>
+    </a>
   </nav>
   <div class="side-foot"><span>Startpunt 1 januari 2027</span><button type="button" id="uitloggen">Uitloggen</button></div>
 </aside>
@@ -184,14 +188,14 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
 .pt small{font-family:var(--f-body);font-weight:500;font-size:12.5px;color:var(--gr);margin-left:6px}
 .lnk{border:0;background:none;padding:4px 0;font-size:12.5px;font-weight:600;color:var(--or-tekst);cursor:pointer}
 .peil{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-4px 0 14px}
-.peil[hidden]{display:none}
+.peil[hidden],.balk[hidden],.pt-rij[hidden]{display:none}
 .peil input{border:1px solid var(--bd);background:var(--wd);border-radius:8px;padding:6px 8px;font-size:13px;min-width:0}
 .stap{border:1px solid var(--bd);background:var(--wd);border-radius:8px;width:36px;height:36px;font-size:19px;line-height:1;cursor:pointer;color:var(--nav);display:grid;place-items:center;padding:0}
 .stap[disabled]{opacity:.35;cursor:default}
 .stap svg{width:16px;height:16px;display:block}
 .stap[aria-expanded="true"]{background:var(--orl);border-color:var(--or)}
 </style>
-<div class="balk">
+<div class="balk" id="balk-periode">
   <div class="seg" role="group" aria-label="Periode">
     <button type="button" id="p-week" aria-pressed="true">Week</button>
     <button type="button" id="p-maand" aria-pressed="false">Maand</button>
@@ -199,7 +203,7 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
     <button type="button" id="p-jaar" aria-pressed="false">Jaar</button>
   </div>
 </div>
-<div class="pt-rij">
+<div class="pt-rij" id="pt-rij">
   <p class="pt" id="periode-titel"></p>
   <div class="pt-knoppen">
     <button class="stap" id="vorige" type="button" aria-label="Vorige periode">‹</button>
@@ -419,7 +423,7 @@ window.__nbCheck=rekencontrole;
 /* ---------- staat ---------- */
 const state={view:'overzicht',peil:vandaagNL(),periode:'week',menu:'alles'};
 const PERIODEN=['week','maand','kwartaal','jaar'];
-function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw')?v:'overzicht';}
+function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad')?v:'overzicht';}
 
 function eersteDag(){return DATA&&DATA.verkopen.length?Math.min.apply(null,DATA.verkopen.map(r=>toD(r.d))):toD(START);}
 function eindeOfVandaag(datum){
@@ -571,6 +575,12 @@ function controles(){
     h('p',{class:'reken '+(rc.fout.length?'fout':'ok')},rc.fout.length?'Rekencontrole: '+rc.fout.length+' van '+rc.totaal+' KPI-regels wijken af van de database ('+rc.fout.join(', ')+').':'Rekencontrole: alle '+rc.totaal+' KPI-regels in dit scherm zijn gelijk aan de database.'));
 }
 
+/* ---------- voorraad (tweedehands) ---------- */
+function voorraadScherm(){
+  return h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Beginvoorraad per 1 januari 2027')),
+    h('p',{class:'leeg'},'Nog niet gevuld. De voorraad komt hier zodra is doorgegeven wat er echt staat.'));
+}
+
 /* ---------- schermen ---------- */
 let huidigeTekenaars=[];
 function render(){
@@ -585,12 +595,16 @@ function render(){
   const vb=document.getElementById('vorige'),nb=document.getElementById('volgende');
   vb.setAttribute('aria-label',WOORD[0]);nb.setAttribute('aria-label',WOORD[1]);
   vb.disabled=(P.van-DAY)<eersteDag();nb.disabled=P.tot>=nu;
-  document.getElementById('terug-rij').hidden=isVandaag;
-  if(state.peil<START)app.append(h('div',{class:'let-op'},'Je kijkt naar een peildatum van voor de start op 1 januari 2027. Deze cijfers zijn historisch en niet exact.'));
+  const isVr=state.view==='voorraad';
+  document.getElementById('balk-periode').hidden=isVr;document.getElementById('pt-rij').hidden=isVr;
+  if(isVr)document.getElementById('peil-doos').hidden=true;
+  document.getElementById('terug-rij').hidden=isVandaag||isVr;
+  if(isVr)app.append(voorraadScherm());
+  if(!isVr&&state.peil<START)app.append(h('div',{class:'let-op'},'Je kijkt naar een peildatum van voor de start op 1 januari 2027. Deze cijfers zijn historisch en niet exact.'));
   if(!DATA.verkopen.length)app.append(h('div',{class:'let-op'},'Voor dit account zijn nog geen verkopen gevonden.'));
   if(state.view==='overzicht'){
     app.append(blok('nieuw'),blok('tweedehands'),blok('totaal'),controles());
-  }else{
+  }else if(!isVr){
     const lijn=state.view,L=LIJNEN[lijn],K=kpis(lijn,state.peil),k=K.find(x=>x.id===state.periode);
     const kp=lijn==='nieuw'?(DATA.controles||[]).find(c=>c.code==='kostprijs_ontbreekt'):null;
     if(kp&&kp.aantal>0)app.append(h('div',{class:'let-op'},'Bij '+kp.aantal+' nieuwe producten ontbreekt de kostprijs. Een verkoop daarvan telt met te veel winst mee tot de kostprijs is ingevuld.'));
@@ -601,9 +615,10 @@ function render(){
     const g=grafiek(lijn);app.append(g);if(g.__teken)tekenaars.push(g.__teken);
     app.append(laatste(lijn));
   }
-  for(const v of ['overzicht','nieuw','tweedehands']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
-  document.getElementById('pagina-titel').textContent=state.view==='overzicht'?'Overzicht':LIJNEN[state.view].naam;
-  const pc=document.getElementById('pagina-chip');pc.hidden=state.view==='overzicht';pc.textContent=state.view==='overzicht'?'':LIJNEN[state.view].regime;
+  for(const v of ['overzicht','nieuw','tweedehands','voorraad']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+  const kop=state.view==='overzicht'?['Overzicht','']:isVr?['Voorraad','Tweedehands']:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
+  document.getElementById('pagina-titel').textContent=kop[0];
+  const pc=document.getElementById('pagina-chip');pc.hidden=!kop[1];pc.textContent=kop[1];
   for(const p of PERIODEN)document.getElementById('p-'+p).setAttribute('aria-pressed',String(state.periode===p));
   document.getElementById('peildatum').value=state.peil;
   tekenaars.forEach(f=>f());huidigeTekenaars=tekenaars;
