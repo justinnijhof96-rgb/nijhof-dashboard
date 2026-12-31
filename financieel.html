@@ -162,6 +162,10 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
       <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h6l3 3v10H5z"/><path d="M11 2.5v3h3M7.5 9h4M7.5 12h4"/></svg>
       Administratie <small>bonnen en facturen</small>
     </a>
+    <a class="side-link" href="#betalingen" id="nav-betalingen">
+      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M2 7.5h14M5 11h3"/></svg>
+      Betalingen <small>Tikkie</small>
+    </a>
   </nav>
   <div class="side-foot"><span>Startpunt 1 januari 2027</span><button type="button" id="uitloggen">Uitloggen</button></div>
 </aside>
@@ -317,6 +321,17 @@ table.tbl{width:100%;border-collapse:collapse}
 .tbl.bonnen td:last-child{width:1%}
 .bon-open{border:1px solid var(--bd);background:var(--wd);border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;color:var(--or-tekst);cursor:pointer;white-space:nowrap}
 .bon-open[disabled]{opacity:.5;cursor:wait}
+.tk-kiezer{display:inline-flex;background:var(--wd);border:1px solid var(--bd);border-radius:10px;padding:3px;gap:2px}
+.tk-kies{border:0;background:none;border-radius:7px;padding:7px 12px;font:600 12.5px var(--f-body);color:var(--gr);cursor:pointer}
+.tk-kies[aria-pressed="true"]{background:var(--nav);color:#fff}
+.tk-groep .sec-h{margin-bottom:6px}
+.tk-kop{font:700 14px var(--f-head);color:var(--dk);margin:0}
+.tk-kop small{display:block;font:400 11.5px var(--f-body);color:var(--gr);margin-top:2px}
+.tk-som{font:700 14px var(--f-head);color:var(--dk);white-space:nowrap;text-align:right}
+.tk-som small{display:block;font:400 11.5px var(--f-body);color:var(--gr)}
+.tk-vlag{display:block;font-size:11px;font-weight:600;color:var(--rd);line-height:1.35;margin-top:2px}
+.tbl.tk th,.tbl.tk td{vertical-align:top}
+.tbl.tk td.naam{width:auto;max-width:none;overflow-wrap:anywhere;white-space:normal}
 .mailstand{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--bd);display:grid;gap:6px;font-size:12px;color:var(--gr)}
 .mailstand li{display:flex;gap:8px;align-items:baseline;min-width:0}
 .mailstand .stip{flex:none;width:8px;height:8px;border-radius:50%;background:#94A3B8;transform:translateY(-1px)}
@@ -447,9 +462,9 @@ function rekencontrole(){
 window.__nbCheck=rekencontrole;
 
 /* ---------- staat ---------- */
-const state={view:'overzicht',peil:vandaagNL(),periode:'week'};
+const state={view:'overzicht',peil:vandaagNL(),periode:'week',tkGroep:'dag'};
 const PERIODEN=['dag','week','maand','kwartaal','jaar'];
-function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad'||v==='voorraad-nieuw'||v==='administratie')?v:'overzicht';}
+function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad'||v==='voorraad-nieuw'||v==='administratie'||v==='betalingen')?v:'overzicht';}
 
 function eersteDag(){return DATA&&DATA.verkopen.length?Math.min.apply(null,DATA.verkopen.map(r=>toD(r.d))):toD(START);}
 function eindeOfVandaag(datum){
@@ -668,6 +683,81 @@ function administratieScherm(){
   frag.append(h('p',{class:'regel',style:'margin:0'},'De bedragen en btw zijn overgenomen van de bon of factuur. Bonnen komen uit de verkoop-app (Bonnetje) en zijn daar geboekt als kosten. Facturen komen uit de mail en tellen nog niet mee in de winst.'));
   return frag;
 }
+/* ---------- Betalingen: Tikkie-betalingen naast de facturen, per dag (zo komt het op de bank) of per factuur ---------- */
+function betalingenScherm(){
+  const P=perioden(state.peil).find(x=>x.id===state.periode);
+  const alle=Array.isArray(DATA.tikkies)?DATA.tikkies:[];
+  const T=DATA.tikkie&&typeof DATA.tikkie==='object'?DATA.tikkie:{};
+  const rows=alle.filter(x=>{const t=toD(x.d);return t>=P.van&&t<=P.tot;});
+  const som=l=>l.reduce((a,x)=>a+(Number(x.b)||0),0);
+  const stuks=(n,een,meer)=>n+' '+(n===1?een:meer);
+  const tijd=(iso,opt)=>{try{return new Intl.DateTimeFormat('nl-NL',Object.assign({timeZone:'Europe/Amsterdam'},opt)).format(new Date(iso));}catch(e){return '';}};
+  const afw=x=>{const uit=[];
+    if(x.kop==='geen')uit.push('geen factuur gevonden');
+    if(x.tb!==null&&x.tb!==undefined&&Number(x.tb)!==Number(x.b))uit.push('termijn is '+eur2(x.tb));
+    if(x.tm&&x.tm!=='tikkie')uit.push('termijn staat op '+(x.tm==='contant'?'cash':x.tm));
+    if(Number(x.terug)>0)uit.push(eur2(x.terug)+' terugbetaald');
+    return uit;};
+  const los=rows.filter(x=>x.kop==='geen'),metAfw=rows.filter(x=>afw(x).length);
+  const frag=document.createDocumentFragment();
+  frag.append(h('section',{class:'blok'},h('div',{class:'mgrid'},
+    tegel('Ontvangen via Tikkie',eur2(som(rows)),'',stuks(rows.length,'betaling','betalingen')),
+    tegel('Gekoppeld aan factuur',eur2(som(rows)-som(los)),'',stuks(rows.length-los.length,'betaling','betalingen')),
+    tegel('Zonder factuur',eur2(som(los)),'grey',stuks(los.length,'betaling','betalingen'),los.length>0),
+    tegel('Let op',String(metAfw.length),'grey',metAfw.length?'wijkt af van de administratie':'alles sluit aan',metAfw.length>0))));
+
+  const perFactuur=state.tkGroep==='factuur';
+  const kies=(id,tekst)=>{const b=h('button',{type:'button',class:'tk-kies','aria-pressed':String(state.tkGroep===id)},tekst);b.addEventListener('click',()=>{state.tkGroep=id;render();});return b;};
+  frag.append(h('div',{class:'sec-h',style:'margin:0'},h('div',{class:'tk-kiezer',role:'group','aria-label':'Groeperen'},kies('dag','Per dag'),kies('factuur','Per factuur')),
+    h('span',{class:'regel',style:'margin:0'},alle.length===rows.length?null:alle.length+' in totaal')));
+
+  const groepen=new Map();
+  for(const x of rows){const k=perFactuur?(x.fac||''):x.d;if(!groepen.has(k))groepen.set(k,[]);groepen.get(k).push(x);}
+  const volgorde=[...groepen.keys()];
+  if(perFactuur)volgorde.sort((a,b)=>(a===''?-1:0)-(b===''?-1:0));   /* zonder factuur bovenaan, de rest op laatste betaling */
+  for(const k of volgorde){
+    const lijst=groepen.get(k),eerste=lijst[0];
+    let kop,onder;
+    if(perFactuur){
+      kop=k||'Geen factuur gevonden';
+      onder=k?[eerste.klant,eerste.prod].filter(Boolean).join(' · '):'Deze Tikkies zijn betaald, maar er hoort geen factuur in het systeem bij.';
+    }else{
+      const d=new Date(toD(k));kop=DAGEN[(d.getUTCDay()+6)%7]+' '+kort(toD(k));kop=kop.charAt(0).toUpperCase()+kop.slice(1);
+      onder=eerste.bundel?'Verzamelbetaling '+eerste.bundel:(lijst.length>1?'Komt als één bedrag op de bank':'');
+    }
+    frag.append(h('section',{class:'sec tk-groep'},
+      h('div',{class:'sec-h'},h('h2',{class:'tk-kop'},kop,onder?h('small',null,onder):null),
+        h('div',{class:'tk-som'},eur2(som(lijst)),h('small',null,stuks(lijst.length,'betaling','betalingen')))),
+      h('div',{class:'rol'},h('table',{class:'tbl bonnen tk'},
+        h('thead',null,h('tr',null,h('th',{scope:'col'},perFactuur?'Datum':'Tijd'),h('th',{scope:'col',class:'naam'},perFactuur?'Betaling':'Tikkie'),h('th',{scope:'col'},'Bedrag'))),
+        h('tbody',null,lijst.map(x=>{const a=afw(x);
+          return h('tr',null,
+            h('td',{class:'num nm'},perFactuur?kort(toD(x.d)):tijd(x.t,{hour:'2-digit',minute:'2-digit'})),
+            h('td',{class:'naam'},perFactuur?(x.soort||'Betaling'):(x.oms||'Tikkie'),
+              h('span',{class:'bon-sub'},(perFactuur?[x.oms,x.naam]:[x.fac?x.fac+(x.soort?' · '+x.soort:''):(x.ref?'kenmerk '+x.ref:''),x.klant||x.naam]).filter(Boolean).join(' · ')),
+              a.length?h('span',{class:'tk-vlag'},a.join(' · ')):null),
+            h('td',{class:'num nm'},eur2(x.b)));}))))));
+  }
+  if(!rows.length)frag.append(h('section',{class:'sec'},h('p',{class:'leeg',style:'padding-top:4px'},alle.length?'Geen Tikkie-betalingen in deze periode.':(T.stand?'Nog geen Tikkie-betalingen.':'Tikkie is nog niet gekoppeld aan dit dashboard.'))));
+
+  const zb=Array.isArray(T.zonder_betaling)?T.zonder_betaling:[],open=Array.isArray(T.open)?T.open:[];
+  if(zb.length)frag.append(h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Betaald volgens de administratie, geen Tikkie gevonden')),
+    h('div',{class:'rol'},h('table',{class:'tbl bonnen tk'},
+      h('thead',null,h('tr',null,h('th',{scope:'col'},'Datum'),h('th',{scope:'col',class:'naam'},'Termijn'),h('th',{scope:'col'},'Bedrag'))),
+      h('tbody',null,zb.map(x=>h('tr',null,h('td',{class:'num nm'},x.d?kort(toD(x.d)):'–'),h('td',{class:'naam'},x.fac||'–',h('span',{class:'bon-sub'},x.label||'')),h('td',{class:'num nm'},eur2(x.b))))))),
+    h('p',{class:'regel'},'Deze termijnen staan als betaald via Tikkie, maar er is geen Tikkie-betaling bij gevonden. Alle periodes.')));
+  if(open.length)frag.append(h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Openstaande Tikkies')),
+    h('div',{class:'rol'},h('table',{class:'tbl bonnen tk'},
+      h('thead',null,h('tr',null,h('th',{scope:'col'},'Verstuurd'),h('th',{scope:'col',class:'naam'},'Tikkie'),h('th',{scope:'col'},'Bedrag'))),
+      h('tbody',null,open.map(x=>h('tr',null,h('td',{class:'num nm'},kort(toD(x.d))),h('td',{class:'naam'},x.oms||'Tikkie',h('span',{class:'bon-sub'},[x.ref?'kenmerk '+x.ref:'',x.tot?'verloopt '+kort(toD(x.tot)):''].filter(Boolean).join(' · '))),h('td',{class:'num nm'},x.b===null||x.b===undefined?'vrij bedrag':eur2(x.b)))))))));
+
+  const st=T.stand||null;
+  frag.append(h('p',{class:'regel',style:'margin:0'},
+    (st&&st.sync?'Tikkie bijgewerkt op '+tijd(st.sync,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. ':'')+
+    (st&&st.bundels==='geen toestemming'?'De verzamelbetalingen van Tikkie zelf zijn nog niet op te halen: de Tikkie-koppeling heeft daar geen toestemming voor. Tot die tijd staan de betalingen per dag bij elkaar. ':'')+
+    'Een Tikkie hoort bij een factuur als hij op de termijn is vastgelegd, of als het kenmerk het factuurnummer is en het bedrag bij één termijn past.'));
+  return frag;
+}
 function voorraadScherm(lijn){
   if(lijn==='nieuw')return h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Voorraad nieuw')),
     h('p',{class:'leeg'},'Nog leeg. Deze tab vullen we later.'));
@@ -693,14 +783,15 @@ function render(){
   document.getElementById('balk-periode').hidden=isVr;document.getElementById('pt-rij').hidden=isVr;
   if(isVr)document.getElementById('peil-doos').hidden=true;
   document.getElementById('terug-rij').hidden=isVandaag||isVr;
-  const isAdm=state.view==='administratie';
+  const isAdm=state.view==='administratie',isBet=state.view==='betalingen';
   if(isVr)app.append(voorraadScherm(vrLijn));
   if(isAdm)app.append(administratieScherm());
-  if(!isVr&&!isAdm&&state.peil<START)app.append(h('div',{class:'let-op'},'Je kijkt naar een peildatum van voor de start op 1 januari 2027. Deze cijfers zijn historisch en niet exact.'));
+  if(isBet)app.append(betalingenScherm());
+  if(!isVr&&!isAdm&&!isBet&&state.peil<START)app.append(h('div',{class:'let-op'},'Je kijkt naar een peildatum van voor de start op 1 januari 2027. Deze cijfers zijn historisch en niet exact.'));
   if(!DATA.verkopen.length)app.append(h('div',{class:'let-op'},'Voor dit account zijn nog geen verkopen gevonden.'));
   if(state.view==='overzicht'){
     app.append(blok('nieuw'),blok('tweedehands'),blok('totaal'),controles());
-  }else if(!isVr&&!isAdm){
+  }else if(!isVr&&!isAdm&&!isBet){
     const lijn=state.view,L=LIJNEN[lijn],K=kpis(lijn,state.peil),k=K.find(x=>x.id===state.periode);
     const kp=lijn==='nieuw'?(DATA.controles||[]).find(c=>c.code==='kostprijs_ontbreekt'):null;
     if(kp&&kp.aantal>0)app.append(h('div',{class:'let-op'},'Bij '+kp.aantal+' nieuwe producten ontbreekt de kostprijs. Een verkoop daarvan telt met te veel winst mee tot de kostprijs is ingevuld.'));
@@ -711,8 +802,8 @@ function render(){
     const g=grafiek(lijn);app.append(g);if(g.__teken)tekenaars.push(g.__teken);
     app.append(laatste(lijn));
   }
-  for(const v of ['overzicht','nieuw','voorraad-nieuw','tweedehands','voorraad','administratie']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
-  const kop=state.view==='overzicht'?['Overzicht','']:isAdm?['Administratie','bonnen en facturen']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
+  for(const v of ['overzicht','nieuw','voorraad-nieuw','tweedehands','voorraad','administratie','betalingen']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+  const kop=state.view==='overzicht'?['Overzicht','']:isAdm?['Administratie','bonnen en facturen']:isBet?['Betalingen','Tikkie']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
   document.getElementById('pagina-titel').textContent=kop[0];
   const pc=document.getElementById('pagina-chip');pc.hidden=!kop[1];pc.textContent=kop[1];
   for(const p of PERIODEN)document.getElementById('p-'+p).setAttribute('aria-pressed',String(state.periode===p));
@@ -736,7 +827,7 @@ function opgeslagenSessie(){try{const a=JSON.parse(localStorage.getItem(AUTH_KEY
 function leesCache(uid){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');return c&&uid&&c.uid===uid&&geldig(c.data)?c.data:null;}catch(e){return null;}}
 function bewaarCache(uid,data){try{localStorage.setItem(CACHE_KEY,JSON.stringify({uid:uid,data:data}));}catch(e){}}
 function wisCache(){try{localStorage.removeItem(CACHE_KEY);}catch(e){}}
-function vingerafdruk(j){return JSON.stringify([j.peildatum,j.vaste_lasten_maand,j.kpis,j.controles,j.verkopen,j.bonnen||[],j.facturen||[],j.mail||null]);}
+function vingerafdruk(j){return JSON.stringify([j.peildatum,j.vaste_lasten_maand,j.kpis,j.controles,j.verkopen,j.bonnen||[],j.facturen||[],j.mail||null,j.tikkies||[],j.tikkie||null]);}
 function netwerkFout(e){return !!e&&(e.name==='AuthRetryableFetchError'||e.status===0||/fetch|network|netwerk/i.test(String(e.message||'')));}
 function wanneerTekst(){try{return new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(DATA.gemaakt_op));}catch(e){return String(DATA.gemaakt_op).slice(0,16);}}
 function naarLogin(tekst){
