@@ -158,6 +158,10 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
         Voorraad
       </a>
     </div>
+    <a class="side-link" href="#administratie" id="nav-administratie">
+      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h6l3 3v10H5z"/><path d="M11 2.5v3h3M7.5 9h4M7.5 12h4"/></svg>
+      Administratie <small>bonnen</small>
+    </a>
   </nav>
   <div class="side-foot"><span>Startpunt 1 januari 2027</span><button type="button" id="uitloggen">Uitloggen</button></div>
 </aside>
@@ -204,6 +208,7 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
 </style>
 <div class="balk" id="balk-periode">
   <div class="seg" role="group" aria-label="Periode">
+    <button type="button" id="p-dag" aria-pressed="false">Dag</button>
     <button type="button" id="p-week" aria-pressed="true">Week</button>
     <button type="button" id="p-maand" aria-pressed="false">Maand</button>
     <button type="button" id="p-kwartaal" aria-pressed="false">Kwartaal</button>
@@ -306,6 +311,13 @@ table.tbl{width:100%;border-collapse:collapse}
 .tip b{font-weight:700}
 .tip i{display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:6px}
 .leeg{font-size:13px;color:var(--gr);padding:14px 0 4px;margin:0}
+.bon-sub{display:block;font-size:11px;font-weight:400;color:var(--gr);line-height:1.35;margin-top:1px}
+.tbl.bonnen td.num .bon-sub{white-space:nowrap}
+.tbl.bonnen td{vertical-align:middle}
+.tbl.bonnen td:last-child{width:1%}
+.bon-open{border:1px solid var(--bd);background:var(--wd);border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;color:var(--or-tekst);cursor:pointer;white-space:nowrap}
+.bon-open[disabled]{opacity:.5;cursor:wait}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 details{font-size:12.5px}
 details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px 0}
 </style>
@@ -343,7 +355,7 @@ details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px
       <li><b>Gemiddelde verkoop- en inkoopprijs</b> gaan over verkochte stuks, zonder afboekingen.</li>
       <li><b>Vaste lasten</b> zijn de terugkerende lasten uit je huidige dashboard.</li>
       <li><b>Verwacht</b> is wat er al is plus de resterende dagen keer het daggemiddelde van de laatste 8 weken.</li>
-      <li><b>Week</b> loopt van maandag tot en met zondag. Tweedehands is alles onder de margeregeling, nieuw is alles met 21% btw.</li>
+      <li><b>Dag</b> is één kalenderdag (Nederlandse tijd). <b>Week</b> loopt van maandag tot en met zondag. Tweedehands is alles onder de margeregeling, nieuw is alles met 21% btw.</li>
       <li><b>Nieuw</b> telt ook webshopbestellingen en handmatige verkopen uit Growth OS mee, op de besteldatum en voor het hele orderbedrag. Inkoop is daar de inkoopprijs plus transport naar de loods.</li>
     </ul>
   </details>
@@ -387,6 +399,7 @@ function perioden(peil){
   const t=toD(peil),d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth(),dow=(d.getUTCDay()+6)%7,q=Math.floor(m/3);
   const w=t-dow*DAY,mv=Date.UTC(y,m,1),qv=Date.UTC(y,q*3,1),jv=Date.UTC(y,0,1);
   return [
+    {id:'dag',van:t,tot:t,vvan:t-DAY,vtot:t-DAY,naam:DAGEN[dow].charAt(0).toUpperCase()+DAGEN[dow].slice(1),bereik:kort(t)+' '+y,vorige:'de dag ervoor',einde:'einde dag'},
     {id:'week',van:w,tot:w+6*DAY,vvan:w-7*DAY,vtot:w-DAY,naam:'Week '+isoWeek(t),bereik:kort(w)+' – '+kort(w+6*DAY),vorige:'vorige week',einde:'einde week'},
     {id:'maand',van:mv,tot:Date.UTC(y,m+1,0),vvan:Date.UTC(y,m-1,1),vtot:mv-DAY,naam:MAANDEN[m].charAt(0).toUpperCase()+MAANDEN[m].slice(1),bereik:String(y),vorige:'vorige maand',einde:'einde maand'},
     {id:'kwartaal',van:qv,tot:Date.UTC(y,q*3+3,0),vvan:Date.UTC(y,q*3-3,1),vtot:qv-DAY,naam:'Q'+(q+1),bereik:MND[q*3]+' – '+MND[q*3+2]+' '+y,vorige:'vorig kwartaal',einde:'einde kwartaal'},
@@ -429,8 +442,8 @@ window.__nbCheck=rekencontrole;
 
 /* ---------- staat ---------- */
 const state={view:'overzicht',peil:vandaagNL(),periode:'week'};
-const PERIODEN=['week','maand','kwartaal','jaar'];
-function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad'||v==='voorraad-nieuw')?v:'overzicht';}
+const PERIODEN=['dag','week','maand','kwartaal','jaar'];
+function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad'||v==='voorraad-nieuw'||v==='administratie')?v:'overzicht';}
 
 function eersteDag(){return DATA&&DATA.verkopen.length?Math.min.apply(null,DATA.verkopen.map(r=>toD(r.d))):toD(START);}
 function eindeOfVandaag(datum){
@@ -479,7 +492,7 @@ function tegel(label,waarde,kleur,onder,neg){
 }
 function deltaPil(k){
   const d=k.winst-k.vorige_winst;
-  const punt=k.id==='week'?' t/m '+DAGEN[(new Date(toD(state.peil)).getUTCDay()+6)%7]:', zelfde punt';
+  const punt=k.id==='week'?' t/m '+DAGEN[(new Date(toD(state.peil)).getUTCDay()+6)%7]:k.id==='dag'?'':', zelfde punt';
   if(k.vorige_heel_omzet===0&&k.vorige_heel_winst===0)return h('span',{class:'delta-pill delta-0'},'Geen cijfers van '+k.vorige);
   if(d===0)return h('span',{class:'delta-pill delta-0'},'Winst gelijk aan '+k.vorige+punt);
   return h('span',{class:'delta-pill '+(d>0?'delta-up':'delta-dn')},(d>0?'▲ ':'▼ ')+eur(Math.abs(d))+' winst t.o.v. '+k.vorige+punt);
@@ -583,6 +596,39 @@ function controles(){
 }
 
 /* ---------- voorraad (tweedehands) ---------- */
+/* ---------- Administratie: bonnen uit de verkoop-app (tab Bonnetje), per gekozen periode ---------- */
+const nf2=new Intl.NumberFormat('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
+const eur2=v=>{const n=Number(v);return isNaN(n)?'–':(n<0?'−':'')+'€'+nf2.format(Math.abs(n));};
+let bonOpener=null; /* opent de PDF van een bon; ingevuld door de site-versie (heeft de database-koppeling) */
+function administratieScherm(){
+  const P=perioden(state.peil).find(x=>x.id===state.periode);
+  const alle=Array.isArray(DATA.bonnen)?DATA.bonnen:[];
+  const rows=alle.filter(b=>{const t=toD(b.d);return t>=P.van&&t<=P.tot;});
+  const som=k=>rows.reduce((x,b)=>x+(Number(b[k])||0),0);
+  const frag=document.createDocumentFragment();
+  frag.append(h('section',{class:'blok'},h('div',{class:'mgrid'},
+    tegel('Bonnen',String(rows.length),'grey'),
+    tegel('Totaal incl. btw',eur2(som('b')),''),
+    tegel('Btw 21%',eur2(som('h')),'grey'),
+    tegel('Btw 9%',eur2(som('l')),'grey'))));
+  const lijst=h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Bonnen'),
+      h('span',{class:'regel'},alle.length===rows.length?null:alle.length+' in totaal')),
+    rows.length?h('div',{class:'rol'},h('table',{class:'tbl bonnen'},
+      h('thead',null,h('tr',null,h('th',{scope:'col'},'Datum'),h('th',{scope:'col',class:'naam'},'Bon'),h('th',{scope:'col'},'Bedrag'),h('th',{scope:'col'},h('span',{class:'vh'},'Openen')))),
+      h('tbody',null,rows.map(b=>{
+        const pad=b.pdf||b.foto,btw=(Number(b.h)||0)+(Number(b.l)||0);
+        const knop=pad?h('button',{type:'button',class:'bon-open','aria-label':'Bon openen: '+(b.lev||b.oms||'')},b.pdf?'PDF':'Foto'):null;
+        if(knop)knop.addEventListener('click',()=>{if(bonOpener)bonOpener(b,knop);});
+        return h('tr',null,
+          h('td',{class:'num nm'},kort(toD(b.d))),
+          h('td',{class:'naam'},(b.lev?b.lev+' · ':'')+(b.oms||''),h('span',{class:'bon-sub'},[b.cat,b.m==='contant'?'cash':'pin'].filter(Boolean).join(' · '))),
+          h('td',{class:'num nm'},eur2(b.b),btw>0?h('span',{class:'bon-sub'},'btw '+eur2(btw)):null),
+          h('td',null,knop));
+      })))):h('p',{class:'leeg'},alle.length?'Geen bonnen in deze periode.':'Nog geen bonnen. Een bon voeg je toe in de verkoop-app onder Bonnetje: foto maken, de app leest hem uit.'));
+  frag.append(lijst);
+  frag.append(h('p',{class:'regel',style:'margin:0'},'De btw-bedragen zijn overgenomen van de bon. Bonnen komen uit de verkoop-app (Bonnetje).'));
+  return frag;
+}
 function voorraadScherm(lijn){
   if(lijn==='nieuw')return h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Voorraad nieuw')),
     h('p',{class:'leeg'},'Nog leeg. Deze tab vullen we later.'));
@@ -600,7 +646,7 @@ function render(){
   const pt=document.getElementById('periode-titel');pt.textContent='';
   pt.append(P.naam,h('small',null,P.id==='jaar'?'':P.bereik));
   const nu=toD(vandaagNL()),isVandaag=state.peil===vandaagNL();
-  const WOORD={week:['Vorige week','Volgende week'],maand:['Vorige maand','Volgende maand'],kwartaal:['Vorig kwartaal','Volgend kwartaal'],jaar:['Vorig jaar','Volgend jaar']}[state.periode];
+  const WOORD={dag:['Vorige dag','Volgende dag'],week:['Vorige week','Volgende week'],maand:['Vorige maand','Volgende maand'],kwartaal:['Vorig kwartaal','Volgend kwartaal'],jaar:['Vorig jaar','Volgend jaar']}[state.periode];
   const vb=document.getElementById('vorige'),nb=document.getElementById('volgende');
   vb.setAttribute('aria-label',WOORD[0]);nb.setAttribute('aria-label',WOORD[1]);
   vb.disabled=(P.van-DAY)<eersteDag();nb.disabled=P.tot>=nu;
@@ -608,12 +654,14 @@ function render(){
   document.getElementById('balk-periode').hidden=isVr;document.getElementById('pt-rij').hidden=isVr;
   if(isVr)document.getElementById('peil-doos').hidden=true;
   document.getElementById('terug-rij').hidden=isVandaag||isVr;
+  const isAdm=state.view==='administratie';
   if(isVr)app.append(voorraadScherm(vrLijn));
-  if(!isVr&&state.peil<START)app.append(h('div',{class:'let-op'},'Je kijkt naar een peildatum van voor de start op 1 januari 2027. Deze cijfers zijn historisch en niet exact.'));
+  if(isAdm)app.append(administratieScherm());
+  if(!isVr&&!isAdm&&state.peil<START)app.append(h('div',{class:'let-op'},'Je kijkt naar een peildatum van voor de start op 1 januari 2027. Deze cijfers zijn historisch en niet exact.'));
   if(!DATA.verkopen.length)app.append(h('div',{class:'let-op'},'Voor dit account zijn nog geen verkopen gevonden.'));
   if(state.view==='overzicht'){
     app.append(blok('nieuw'),blok('tweedehands'),blok('totaal'),controles());
-  }else if(!isVr){
+  }else if(!isVr&&!isAdm){
     const lijn=state.view,L=LIJNEN[lijn],K=kpis(lijn,state.peil),k=K.find(x=>x.id===state.periode);
     const kp=lijn==='nieuw'?(DATA.controles||[]).find(c=>c.code==='kostprijs_ontbreekt'):null;
     if(kp&&kp.aantal>0)app.append(h('div',{class:'let-op'},'Bij '+kp.aantal+' nieuwe producten ontbreekt de kostprijs. Een verkoop daarvan telt met te veel winst mee tot de kostprijs is ingevuld.'));
@@ -624,8 +672,8 @@ function render(){
     const g=grafiek(lijn);app.append(g);if(g.__teken)tekenaars.push(g.__teken);
     app.append(laatste(lijn));
   }
-  for(const v of ['overzicht','nieuw','voorraad-nieuw','tweedehands','voorraad']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
-  const kop=state.view==='overzicht'?['Overzicht','']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
+  for(const v of ['overzicht','nieuw','voorraad-nieuw','tweedehands','voorraad','administratie']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+  const kop=state.view==='overzicht'?['Overzicht','']:isAdm?['Administratie','bonnen']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
   document.getElementById('pagina-titel').textContent=kop[0];
   const pc=document.getElementById('pagina-chip');pc.hidden=!kop[1];pc.textContent=kop[1];
   for(const p of PERIODEN)document.getElementById('p-'+p).setAttribute('aria-pressed',String(state.periode===p));
@@ -649,7 +697,7 @@ function opgeslagenSessie(){try{const a=JSON.parse(localStorage.getItem(AUTH_KEY
 function leesCache(uid){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');return c&&uid&&c.uid===uid&&geldig(c.data)?c.data:null;}catch(e){return null;}}
 function bewaarCache(uid,data){try{localStorage.setItem(CACHE_KEY,JSON.stringify({uid:uid,data:data}));}catch(e){}}
 function wisCache(){try{localStorage.removeItem(CACHE_KEY);}catch(e){}}
-function vingerafdruk(j){return JSON.stringify([j.peildatum,j.vaste_lasten_maand,j.kpis,j.controles,j.verkopen]);}
+function vingerafdruk(j){return JSON.stringify([j.peildatum,j.vaste_lasten_maand,j.kpis,j.controles,j.verkopen,j.bonnen||[]]);}
 function netwerkFout(e){return !!e&&(e.name==='AuthRetryableFetchError'||e.status===0||/fetch|network|netwerk/i.test(String(e.message||'')));}
 function wanneerTekst(){try{return new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(DATA.gemaakt_op));}catch(e){return String(DATA.gemaakt_op).slice(0,16);}}
 function naarLogin(tekst){
@@ -696,6 +744,22 @@ async function laad(){
     mislukt('De cijfers konden niet worden opgehaald.');
   }finally{bezig=false;knop.disabled=false;}
 }
+/* Bon openen: de PDF staat in een privé-map; de database geeft een link die tien minuten geldig is. */
+async function openBon(b,knop){
+  const pad=b.pdf||b.foto;
+  if(!pad||!sb)return;
+  const w=window.open('','_blank'); /* meteen openen: na het wachten op de link houdt de browser een nieuw venster tegen */
+  knop.disabled=true;
+  try{
+    const r=await sb.storage.from('bonnetjes').createSignedUrl(pad,600);
+    if(r.error||!r.data||!r.data.signedUrl)throw (r.error||new Error('geen link'));
+    if(w)w.location.href=r.data.signedUrl;else location.href=r.data.signedUrl;
+    melding('');
+  }catch(e){
+    if(w)w.close();
+    melding('De bon kon niet worden geopend. Probeer het opnieuw.');
+  }finally{knop.disabled=false;}
+}
 async function doeLogin(ev){
   ev.preventDefault();
   const email=document.getElementById('login-email').value.trim(),ww=document.getElementById('login-ww').value;
@@ -722,6 +786,7 @@ function misschien(){
   if(Date.now()-laatstePoging>15000)laad();
 }
 function begin(){
+  bonOpener=openBon;
   start({});
   document.getElementById('login-form').addEventListener('submit',doeLogin);
   document.getElementById('uitloggen').addEventListener('click',uitloggen);
