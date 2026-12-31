@@ -361,6 +361,7 @@ h2{font-size:16px;color:var(--gr);margin-bottom:20px;font-weight:500}
       </div>
 
       <div class="card">
+        <div class="fg"><label>Inkoopprijs (€)</label><input type="number" id="ink-prijs-1" inputmode="decimal" min="0" step="0.01" placeholder="optioneel — anders uit de foto's" oninput="inkPrijsStap1()"></div>
         <div class="fg"><label>Verwachte verkoopprijs (€)</label><input type="number" id="ink-vvp" inputmode="decimal" min="0" step="0.01" placeholder="optioneel" oninput="updInkStap1()"></div>
         <div class="fg" style="margin-bottom:0"><label>Notitie</label><textarea id="ink-not" rows="2" placeholder="optioneel" oninput="updInkStap1()"></textarea></div>
       </div>
@@ -1177,6 +1178,8 @@ const INKOOP = {
   fotoVersie:0, gelezenVersie:-1, leesBezig:null,
   // velden die de inkoper zelf heeft getypt: die overschrijft het uitlezen niet
   zelf:{},
+  // wat de laatste lezing als inkoopprijs gaf (om naast een zelf ingevuld bedrag te leggen)
+  uitFoto:null,
   // bezig met opslaan
   bezig:false
 };
@@ -1190,10 +1193,10 @@ function resetInkoop(){
     foto_bew1:null,foto_bew1_dataUrl:null,
     foto_bew2:null,foto_bew2_dataUrl:null,
     fotoVersie:(INKOOP.fotoVersie||0)+1,gelezenVersie:-1,leesBezig:null,
-    zelf:{},
+    zelf:{},uitFoto:null,
     bezig:false
   });
-  ['ink-naam','ink-cat','ink-stof','ink-loc','ink-prijs','ink-vvp','ink-not'].forEach(id=>{
+  ['ink-naam','ink-cat','ink-stof','ink-loc','ink-prijs','ink-prijs-1','ink-vvp','ink-not'].forEach(id=>{
     const e=$(id);if(e)e.value='';
   });
   // Vandaag volgens de klok van dit toestel (toISOString geeft vlak na middernacht nog gisteren)
@@ -1269,6 +1272,7 @@ async function kiesInkFoto(evt,welke){
     else if(welke==='bew1'){INKOOP.foto_bew1=blob;INKOOP.foto_bew1_dataUrl=dataUrl;}
     else if(welke==='bew2'){INKOOP.foto_bew2=blob;INKOOP.foto_bew2_dataUrl=dataUrl;}
     INKOOP.fotoVersie++; // foto's gewijzigd → bij 'Volgende' opnieuw uitlezen
+    INKOOP.uitFoto=null;
     _renderInkFotoPreview(welke);
   }catch(e){
     toast('Foto verwerken mislukt: '+e.message,'#dc2626');
@@ -1300,6 +1304,7 @@ function wisInkFoto(welke){
   else if(welke==='bew1'){INKOOP.foto_bew1=null;INKOOP.foto_bew1_dataUrl=null;}
   else if(welke==='bew2'){INKOOP.foto_bew2=null;INKOOP.foto_bew2_dataUrl=null;}
   INKOOP.fotoVersie++;
+  INKOOP.uitFoto=null;
   _renderInkFotoPreview(welke);
 }
 
@@ -1364,7 +1369,38 @@ function _inkLeesStatus(soort,html){
 function inkZelf(veld){
   INKOOP.zelf[veld]=true;
   _inkHint(veld);
+  if(veld==='prijs'){
+    // Zelfde bedrag als het optionele veld in stap 1. Leeggemaakt = niet (meer) zelf ingevuld.
+    const v=$('ink-prijs').value;
+    INKOOP.zelf.prijs=v!=='';
+    $('ink-prijs-1').value=v;
+    _inkPrijsHint();
+  }
   updInkStap1();
+}
+// Inkoopprijs alvast zelf invullen in stap 1 (optioneel). Dat bedrag gaat voor op wat de foto's geven;
+// maak je het veld weer leeg, dan geldt het bedrag uit de foto's.
+function inkPrijsStap1(){
+  const v=$('ink-prijs-1').value;
+  INKOOP.zelf.prijs=v!=='';
+  if(v!==''){
+    $('ink-prijs').value=v;
+    _inkPrijsHint();
+  }else{
+    const f=INKOOP.uitFoto;
+    $('ink-prijs').value=(f&&f.prijs)||'';
+    if(f&&f.prijs)_inkHint('prijs',f.twijfel?'let':'ok',f.twijfel?'⚠️ uit foto, niet zeker — controleer':'✓ uit foto gelezen');
+    else _inkHint('prijs');
+  }
+  updInkStap1();
+}
+// Zelf ingevuld bedrag naast het bedrag van de foto's leggen: gelijk of afwijkend. Het eigen bedrag blijft staan.
+function _inkPrijsHint(){
+  if(!INKOOP.zelf.prijs)return;
+  const foto=INKOOP.uitFoto&&INKOOP.uitFoto.prijs,eigen=$('ink-prijs').value;
+  if(!foto||eigen===''){_inkHint('prijs');return;}
+  if(Number(eigen)===Number(foto))_inkHint('prijs','ok','✓ komt overeen met de foto');
+  else _inkHint('prijs','let','Op de foto staat € '+String(foto).replace('.',',')+' — jouw bedrag blijft staan');
 }
 function inkLeesOpnieuw(){
   INKOOP.gelezenVersie=-1;
@@ -1375,6 +1411,7 @@ async function _leesInkoopFotos(){
   const versie=INKOOP.fotoVersie;
   if(!INKOOP.foto_prod && !INKOOP.foto_bew1 && !INKOOP.foto_bew2){
     INKOOP.gelezenVersie=versie;
+    INKOOP.uitFoto=null;
     Object.keys(INK_FOTOVELDEN).forEach(v=>_inkHint(v));
     _inkLeesStatus('leeg','Geen foto\'s gekozen. Vul de gegevens zelf in, of ga terug en voeg foto\'s toe.');
     return;
@@ -1415,6 +1452,7 @@ async function _leesInkoopFotos(){
     if(versie!==INKOOP.fotoVersie)return;
     INKOOP.gelezenVersie=versie; // niet vanzelf blijven proberen; alleen via 'opnieuw proberen'
     Object.keys(INK_FOTOVELDEN).forEach(v=>{ if(!INKOOP.zelf[v])_inkHint(v); });
+    _inkPrijsHint();
     _inkLeesStatus('fout','Foto\'s lezen lukte nu niet. Vul de gegevens zelf in of <button type="button" onclick="inkLeesOpnieuw()">probeer opnieuw</button>.');
   }finally{
     if(INKOOP.leesBezig===versie)INKOOP.leesBezig=null;
@@ -1431,6 +1469,7 @@ function _vulInkoopUitFotos(uit){
     stof:typeof uit.stof==='string'?uit.stof.trim():'',
     locatie:typeof uit.adres==='string'?uit.adres.trim():''
   };
+  INKOOP.uitFoto={prijs:waarden.prijs,twijfel:twijfel.includes('inkoopprijs')};
   const gevonden=[],niet=[];let zelfGelaten=0;
   Object.keys(INK_FOTOVELDEN).forEach(veld=>{
     if(INKOOP.zelf[veld]){zelfGelaten++;return;}
@@ -1451,6 +1490,7 @@ function _vulInkoopUitFotos(uit){
   if(niet.length&&gevonden.length)tekst+=' Niet gevonden: '+niet.join(', ')+'.';
   if(zelfGelaten)tekst+=' Wat je zelf al had ingevuld is niet gewijzigd.';
   _inkLeesStatus(gevonden.length?'ok':'leeg',_esc(tekst));
+  _inkPrijsHint();
   updInkStap1();
   if(STATE.inkStap===3)renderInkOverzicht();
 }
