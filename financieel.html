@@ -333,6 +333,7 @@ details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px
       <li><b>Vaste lasten</b> zijn de terugkerende lasten uit je huidige dashboard.</li>
       <li><b>Verwacht</b> is wat er al is plus de resterende dagen keer het daggemiddelde van de laatste 8 weken.</li>
       <li><b>Week</b> loopt van maandag tot en met zondag. Tweedehands is alles onder de margeregeling, nieuw is alles met 21% btw.</li>
+      <li><b>Nieuw</b> telt ook webshopbestellingen en handmatige verkopen uit Growth OS mee, op de besteldatum en voor het hele orderbedrag. Inkoop is daar de inkoopprijs plus transport naar de loods.</li>
     </ul>
   </details>
 </section>
@@ -382,9 +383,9 @@ function perioden(peil){
   ];
 }
 function som(rows){
-  let o=0,i=0,b=0,w=0,n=0,a=0,sp=0,si=0;
-  for(const r of rows){o+=r.o;i+=r.i;b+=r.b;w+=r.w;if(r.a){a++;}else{n++;sp+=r.p;si+=r.i;}}
-  return {omzet:r2(o),inkoop:r2(i),btw:r2(b),winst:r2(w),stuks:n,afboekingen:a,gvp:n?r2(sp/n):null,gik:n?r2(si/n):null};
+  let o=0,i=0,b=0,w=0,n=0,a=0,tb=0,sp=0,si=0;
+  for(const r of rows){o+=r.o;i+=r.i;b+=r.b;w+=r.w;if(r.a){if(r.s==='terugbetaling')tb++;else a++;}else{n++;sp+=r.p;si+=r.i;}}
+  return {omzet:r2(o),inkoop:r2(i),btw:r2(b),winst:r2(w),stuks:n,afboekingen:a,terug:tb,gvp:n?r2(sp/n):null,gik:n?r2(si/n):null};
 }
 function kpis(lijn,peil){
   const t=toD(peil);
@@ -436,7 +437,7 @@ function stapPeriode(richting){
 /* ---------- bouwstenen ---------- */
 function bedrag(v,extra){return h('span',{class:'num'+(v<0?' neg':'')+(extra?' '+extra:'')},eur(v));}
 function stuksTekst(k){return k.stuks+(k.stuks===1?' stuk':' stuks')+(k.afboekingen?' · '+k.afboekingen+' afgeboekt':'');}
-function verkochtTekst(k){return k.stuks+' verkocht'+(k.afboekingen?' · '+k.afboekingen+' afgeboekt':'');}
+function verkochtTekst(k){return k.stuks+' verkocht'+(k.afboekingen?' · '+k.afboekingen+' afgeboekt':'')+(k.terug?' · '+k.terug+' terugbetaald':'');}
 function tegels(k){
   const proj=k.id!=='week'&&k.rest>0;
   return h('div',{class:'mgrid'},
@@ -530,7 +531,7 @@ function laatste(lijn){
   return h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Laatste verkopen')),
     rows.length?h('div',{class:'rol'},h('table',{class:'tbl'},
       h('thead',null,h('tr',null,h('th',{scope:'col'},'Datum'),h('th',{scope:'col',class:'naam'},'Product'),h('th',{scope:'col'},'Omzet'),h('th',{scope:'col'},'Winst'))),
-      h('tbody',null,rows.map(r=>h('tr',null,h('td',{class:'num'},kort(toD(r.d))),h('td',{class:'naam'},(r.n||'Onbekend')+(r.a?' (afboeking)':'')),h('td',{class:'num'},eur(r.o)),h('td',{class:'num'+(r.w<0?' neg':'')},eur(r.w))))))):h('p',{class:'leeg'},'Nog geen verkopen in deze lijn.'));
+      h('tbody',null,rows.map(r=>h('tr',null,h('td',{class:'num'},kort(toD(r.d))),h('td',{class:'naam'},(r.n||'Onbekend')+(r.a&&r.s!=='terugbetaling'?' (afboeking)':'')),h('td',{class:'num'},eur(r.o)),h('td',{class:'num'+(r.w<0?' neg':'')},eur(r.w))))))):h('p',{class:'leeg'},'Nog geen verkopen in deze lijn.'));
 }
 const CTL={
   dubbele_verkoop:{uitleg:'Telt dubbel mee in omzet en winst. Verwijder de dubbele regel in de verkoop-app.',eenheid:'te veel omzet'},
@@ -539,14 +540,20 @@ const CTL={
   verkocht_zonder_verkoop:{uitleg:'De omzet van deze items zit niet in de cijfers.',eenheid:'inkoopwaarde'},
   btw_afwijking:{uitleg:'De geboekte btw is lager dan de formule over marge plus bezorging.',eenheid:'verschil'},
   verlies:{uitleg:'Ter informatie.',eenheid:'resultaat'},
-  termijn_te_laat:{uitleg:'Open na de vervaldatum, of betaald maar nog niet afgevinkt.',eenheid:'open'}
+  termijn_te_laat:{uitleg:'Open na de vervaldatum, of betaald maar nog niet afgevinkt.',eenheid:'open'},
+  kostprijs_ontbreekt:{uitleg:'Een verkoop van dit product telt met te veel winst mee tot de kostprijs is ingevuld.',eenheid:''},
+  terugbetaling:{uitleg:'Telt als min-omzet mee op de dag van terugbetalen.',eenheid:'terugbetaald'},
+  geannuleerd_met_geld:{uitleg:'De bestelling is geannuleerd, maar het betaalde bedrag is niet terugbetaald.',eenheid:'nog binnen'},
+  terugbetaling_verschil:{uitleg:'Shopify meldt een ander terugbetaald bedrag dan er in de cijfers zit.',eenheid:'verschil'},
+  mogelijk_dubbel:{uitleg:'Staat op dezelfde dag met hetzelfde bedrag ook als webshop- of handmatige verkoop in de cijfers.',eenheid:'omzet'},
+  webshop_bron:{uitleg:'De verkopen van de nieuwe lijn uit Growth OS ontbreken nu in de cijfers. De rest klopt wel.',eenheid:''}
 };
 const ERNST={hoog:['Hoog','chip-rd'],middel:['Middel','chip-or'],laag:['Laag','chip-gy'],info:['Info','chip-gy']};
 function ctlKaart(c,regels){
   const m=CTL[c.code]||{uitleg:'',eenheid:''},e=ERNST[c.ernst]?c.ernst:'info';
   const bedragSom=regels.reduce((s,v)=>s+(Number(v.bedrag)||0),0);
   return h('div',{class:'ctl '+e},
-    h('div',{class:'ctl-k'},h('b',null,c.titel,h('span',{class:'chip '+ERNST[e][1]},ERNST[e][0])),h('span',{class:'aantal num'},regels.length+'× · '+eur(bedragSom)+' '+m.eenheid)),
+    h('div',{class:'ctl-k'},h('b',null,c.titel,h('span',{class:'chip '+ERNST[e][1]},ERNST[e][0])),h('span',{class:'aantal num'},regels.length+'×'+(m.eenheid?' · '+eur(bedragSom)+' '+m.eenheid:''))),
     h('p',null,m.uitleg),
     h('details',null,h('summary',null,'Toon regels'),h('div',{class:'rol'},h('table',{class:'tbl'},h('tbody',null,regels.map(v=>h('tr',null,h('td',{class:'naam'},v.product||'Onbekend'),h('td',{class:'num'},v.datum?kort(toD(v.datum))+' '+String(v.datum).slice(0,4):''),h('td',{class:'num'},eur(Number(v.bedrag))))))))));
 }
@@ -585,7 +592,8 @@ function render(){
     app.append(blok('nieuw'),blok('tweedehands'),blok('totaal'),controles());
   }else{
     const lijn=state.view,L=LIJNEN[lijn],K=kpis(lijn,state.peil),k=K.find(x=>x.id===state.periode);
-    if(lijn==='nieuw')app.append(h('div',{class:'let-op'},'In Shopify is bij de nieuwe producten geen kostprijs ingevuld (gecontroleerd op 31 december: 11 van 11 leeg). Zolang de inkoopprijs ontbreekt, is de winst van deze lijn te hoog.'));
+    const kp=lijn==='nieuw'?(DATA.controles||[]).find(c=>c.code==='kostprijs_ontbreekt'):null;
+    if(kp&&kp.aantal>0)app.append(h('div',{class:'let-op'},'Bij '+kp.aantal+' nieuwe producten ontbreekt de kostprijs. Een verkoop daarvan telt met te veel winst mee tot de kostprijs is ingevuld.'));
     app.append(h('section',{class:'blok'},
       tegels(k),
       h('div',{class:'blok-h'},h('span',{class:'regel num'},verkochtTekst(k)+' · inkoop '+eur(k.inkoop)+' · btw '+eur(k.btw)),deltaPil(k))));
