@@ -166,6 +166,10 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
       <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M2 7.5h14M5 11h3"/></svg>
       Betalingen <small>Tikkie</small>
     </a>
+    <a class="side-link" href="#boekhouding" id="nav-boekhouding">
+      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2.5h9a2 2 0 0 1 2 2v11h-9a2 2 0 0 1-2-2z"/><path d="M3.5 13.5a2 2 0 0 1 2-2h9M6.5 6h5M6.5 8.5h3"/></svg>
+      Boekhouding <small>bank</small>
+    </a>
   </nav>
   <div class="side-foot"><span>Startpunt 1 januari 2027</span><button type="button" id="uitloggen">Uitloggen</button></div>
 </aside>
@@ -338,6 +342,44 @@ table.tbl{width:100%;border-collapse:collapse}
 .mailstand .stip.ok{background:#10B981}.mailstand .stip.fout{background:#DC2626}.mailstand .stip.wacht{background:#F59E0B}
 .mailstand b{color:var(--tx);font-weight:600}
 .mailstand span.t{min-width:0;overflow-wrap:anywhere}
+.bk-upload{display:inline-flex;align-items:center;justify-content:center;min-height:36px;position:relative}
+.bk-upload.uit{opacity:.6;pointer-events:none}
+.bk-upload:focus-within{outline:2px solid var(--or);outline-offset:2px}
+.bk-stand{margin-top:0;padding-top:0;border-top:0}
+.bk-meld{font-size:12.5px;margin:12px 0 0;padding:9px 11px;border-radius:8px;background:var(--bg);color:var(--nav);overflow-wrap:anywhere}
+.bk-meld.fout{background:var(--rd-bg);color:var(--rd)}
+.bk-meld.goed{background:var(--gn-bg);color:var(--gn)}
+.bk-lijst{display:grid;gap:8px}
+.bk-item{background:var(--wd);border:1px solid var(--bd);border-radius:10px;padding:11px 12px 11px 14px;box-shadow:inset 3px 0 0 var(--or);min-width:0}
+.bk-item.voorstel{box-shadow:inset 3px 0 0 #10B981}
+.bk-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.bk-naam{font-weight:700;font-size:13.5px;color:var(--nav);min-width:0;overflow-wrap:anywhere}
+.bk-naam small{display:block;font-weight:400;font-size:11.5px;color:var(--gr);margin-top:1px}
+.bk-bedrag{font:700 14px var(--f-head);color:var(--dk);white-space:nowrap}
+.bk-bedrag.bij{color:var(--gn)}
+.bk-hint{font-size:12px;font-weight:600;color:var(--or-tekst);margin:6px 0 0}
+.bk-hint.groen{color:var(--gn)}
+.bk-knoppen{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.bk-knop{border:1px solid var(--bd);background:var(--wd);border-radius:8px;padding:8px 12px;min-height:38px;font:600 12.5px var(--f-body);color:var(--nav);cursor:pointer}
+.bk-knop.vol{background:var(--or);border-color:var(--or);color:#fff}
+.bk-knop[disabled]{opacity:.5;cursor:default}
+.bk-paneel{margin-top:10px;padding-top:10px;border-top:1px dashed var(--bd);display:grid;gap:8px}
+.bk-paneel .bk-knoppen{margin-top:0}
+.bk-kand{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12.5px;font-weight:600;color:var(--nav)}
+.bk-kand>span{min-width:0;overflow-wrap:anywhere}
+.bk-kand small{display:block;font-weight:400;color:var(--gr);font-size:11px}
+.bk-veld{width:100%;border:1.5px solid var(--bd);border-radius:8px;padding:9px 10px;font-size:16px;background:#fff}
+.bk-vink{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--nav);min-height:32px}
+.bk-vink input{width:18px;height:18px;flex:none;accent-color:var(--or)}
+.bk-groep{background:var(--wd);border:1px solid var(--bd);border-radius:12px;padding:2px 14px}
+.bk-groep>summary{display:flex;justify-content:space-between;gap:10px;align-items:center;font:700 13.5px var(--f-head);color:var(--nav);padding:11px 0}
+.bk-groep>summary small{font:400 11.5px var(--f-body);color:var(--gr);margin-left:6px}
+.bk-groep .rol{padding-bottom:6px}
+.bk-stuk{display:block;font-size:11.5px;font-weight:400;color:var(--gr);line-height:1.4;margin-top:3px}
+.bk-stuk b{color:var(--nav);font-weight:600}
+.bk-stuk .tk-vlag{display:inline;margin-left:6px}
+.bk-rij{display:block}
+.bk-los{border:0;background:none;color:var(--gr);font:600 11.5px var(--f-body);text-decoration:underline;cursor:pointer;padding:7px 10px 7px 0}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 details{font-size:12.5px}
 details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px 0}
@@ -377,6 +419,7 @@ details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px
       <li><b>Vaste lasten</b> zijn de terugkerende lasten uit je huidige dashboard.</li>
       <li><b>Verwacht</b> is wat er al is plus de resterende dagen keer het daggemiddelde van de laatste 8 weken.</li>
       <li><b>Dag</b> is één kalenderdag (Nederlandse tijd). <b>Week</b> loopt van maandag tot en met zondag. Tweedehands is alles onder de margeregeling, nieuw is alles met 21% btw.</li>
+      <li><b>Boekhouding</b>: elke regel van de bank hoort bij een stuk met precies hetzelfde bedrag, of heeft geen bon nodig. Wat overblijft staat onder Nog doen.</li>
       <li><b>Nieuw</b> telt ook webshopbestellingen en handmatige verkopen uit Growth OS mee, op de besteldatum en voor het hele orderbedrag. Inkoop is daar de inkoopprijs plus transport naar de loods.</li>
     </ul>
   </details>
@@ -462,9 +505,9 @@ function rekencontrole(){
 window.__nbCheck=rekencontrole;
 
 /* ---------- staat ---------- */
-const state={view:'overzicht',peil:vandaagNL(),periode:'week',tkGroep:'dag'};
+const state={view:'overzicht',peil:vandaagNL(),periode:'week',tkGroep:'dag',bk:{open:null,paneel:null,melding:null,alles:true,toel:'',altijd:false,bezig:null,groepen:{}}};
 const PERIODEN=['dag','week','maand','kwartaal','jaar'];
-function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad'||v==='voorraad-nieuw'||v==='administratie'||v==='betalingen')?v:'overzicht';}
+function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad'||v==='voorraad-nieuw'||v==='administratie'||v==='betalingen'||v==='boekhouding')?v:'overzicht';}
 
 function eersteDag(){return DATA&&DATA.verkopen.length?Math.min.apply(null,DATA.verkopen.map(r=>toD(r.d))):toD(START);}
 function eindeOfVandaag(datum){
@@ -772,6 +815,305 @@ function voorraadScherm(lijn){
     h('p',{class:'leeg'},'Nog niet gevuld. De voorraad komt hier zodra is doorgegeven wat er echt staat.'));
 }
 
+/* MT940-BEGIN ---------- bankbestand (MT940 van ABN AMRO) uitlezen. De test draait precies dit blok. ---------- */
+const MT940_SLEUTELS=['TRTP','RTYP','IBAN','BIC','NAME','REMI','EREF','CSID','MARF','ORDP','BENM','RTRN','ULTD','ULTB','PREF','NRTX','PIND','SWOD','ISDT','SVCL','PURP','CNTP'];
+function mt940Cent(s){
+  /* '150,' = 150,00 en '12,5' = 12,50: de bank laat nullen achter de komma weg */
+  if(!/^\d+,\d{0,2}$/.test(s))return null;
+  const p=s.split(',');return Number(p[0])*100+Number((p[1]+'00').slice(0,2));
+}
+function mt940Dag(j6){
+  if(!/^\d{6}$/.test(j6))return null;
+  const y=2000+Number(j6.slice(0,2)),m=Number(j6.slice(2,4)),d=Number(j6.slice(4,6)),c=new Date(Date.UTC(y,m-1,d));
+  return c.getUTCMonth()===m-1&&c.getUTCDate()===d?c.toISOString().slice(0,10):null;
+}
+function mt940BoekDag(valuta,mmdd){
+  /* de boekdatum staat er zonder jaar: het jaar dat het dichtst bij de valutadatum ligt (jaarwissel) */
+  if(!mmdd)return valuta;
+  const m=Number(mmdd.slice(0,2)),d=Number(mmdd.slice(2,4)),y=Number(valuta.slice(0,4)),v=Date.parse(valuta+'T00:00:00Z');
+  let best=null;
+  for(const yy of [y-1,y,y+1]){const t=Date.UTC(yy,m-1,d),c=new Date(t);if(c.getUTCMonth()!==m-1||c.getUTCDate()!==d)continue;if(best===null||Math.abs(t-v)<Math.abs(best-v))best=t;}
+  return best===null?null:new Date(best).toISOString().slice(0,10);
+}
+function mt940Tekst(ruw){
+  const uit={soort:'overig',naam:'',iban:'',oms:'',kenmerk:'',pin:null};
+  const netjes=x=>String(x||'').replace(/\s+/g,' ').trim();
+  const breed=String(ruw||''),s=netjes(breed);
+  if(!s)return uit;
+  if(/\/ ?(T ?R ?T ?P|R ?T ?Y ?P) ?\//.test(s)){
+    /* opgemaakt: /TRTP/SEPA OVERBOEKING/IBAN/…/BIC/…/NAME/…/REMI/…/EREF/… */
+    const sub='(?:ULTD|ULTB|ORDP|BENM)';
+    const t=s.replace(new RegExp('/('+sub+')//(NAME|ID)/','g'),'/$1_$2/');
+    const los=k=>k.split('').join(' ?');
+    const re=new RegExp('/ ?('+MT940_SLEUTELS.map(los).join('|')+'|'+sub+'_(?:NAME|ID)) ?/','g');
+    const v={};let m,vorige=null,pos=0;
+    while((m=re.exec(t))){
+      if(vorige!==null&&v[vorige]===undefined)v[vorige]=t.slice(pos,m.index);
+      vorige=m[1].replace(/ /g,'');pos=re.lastIndex;
+    }
+    if(vorige!==null&&v[vorige]===undefined)v[vorige]=t.slice(pos);
+    const soort=netjes(v.TRTP||'').toLowerCase();
+    uit.soort=v.RTYP!==undefined?'storno':/incasso/.test(soort)?'incasso':/ideal/.test(soort)?'ideal':/batch/.test(soort)?'batch':/acceptgiro/.test(soort)?'acceptgiro':/overboeking|overb/.test(soort)?'overboeking':(soort||'overig');
+    uit.naam=netjes(v.NAME);
+    uit.iban=String(v.IBAN||'').replace(/\s+/g,'').toUpperCase();
+    uit.oms=netjes(v.REMI);
+    const e=netjes(v.EREF);uit.kenmerk=/^NOT ?PRO ?VIDED$/i.test(e.replace(/\s+/g,''))?'':e;
+    if(!uit.naam&&uit.soort==='batch')uit.naam='Verzamelbetaling'+(v.NRTX?' ('+netjes(v.NRTX)+' betalingen)':'');
+    return uit;
+  }
+  const kaart=breed.trim().match(/^(BEA|GEA|eCom|CHIP)\b,?\s*([\s\S]*)$/i);
+  if(kaart){
+    /* pinbetaling: 'BEA, Betaalpas   Winkel,PAS123   NR:AB1234, 30.12.26/14:22   PLAATS' (oud: 'BEA NR:AB1234 30.12.26/14.22 Winkel,PAS123') */
+    uit.soort={bea:'pin',gea:'geldautomaat',ecom:'online',chip:'pin'}[kaart[1].toLowerCase()];
+    const rest=kaart[2],tijd=/(\d{2})\.(\d{2})\.(\d{2})\/(\d{2})[.:](\d{2})/;
+    const dt=rest.match(tijd);
+    if(dt)uit.pin=mt940Dag(dt[3]+dt[2]+dt[1]);
+    const pas=rest.match(/^([\s\S]*?),\s*PAS\s*\d+/i);
+    let naam='';
+    if(pas){
+      const voor=pas[1],dv=voor.match(tijd);
+      if(dv)naam=voor.slice(voor.indexOf(dv[0])+dv[0].length);
+      else{const delen=voor.split(/\s{2,}/).map(netjes).filter(Boolean);naam=delen.length>1?delen[delen.length-1]:netjes(voor).replace(/^(Betaalpas|Apple Pay|Google Pay|Garmin Pay|Fitbit Pay|Mobiel betalen|Contactloos)\s+/i,'');}
+    }
+    uit.naam=netjes(naam)||(uit.soort==='geldautomaat'?'Geldautomaat':'Pinbetaling');
+    const na=dt?netjes(rest.slice(rest.indexOf(dt[0])+dt[0].length)):'';
+    uit.oms=(dt&&pas&&rest.indexOf(dt[0])>rest.indexOf(pas[0])?na:'')||'';
+    return uit;
+  }
+  if(/\b(IBAN|Naam|Omschrijving|Kenmerk|Machtiging|Incassant)\s*:/i.test(s)){
+    /* oude opmaak: 'SEPA Overboeking  IBAN: …  BIC: …  Naam: …  Omschrijving: …  Kenmerk: …' */
+    const re=/\b(IBAN|BIC|Naam|Omschrijving|Kenmerk|Machtiging|Incassant|Voor|Betalingskenm\.?)\s*:\s*/gi;
+    const v={};let m,vorige='_',pos=0;
+    while((m=re.exec(s))){if(v[vorige]===undefined)v[vorige]=s.slice(pos,m.index);vorige=m[1].toLowerCase().replace('.','');pos=re.lastIndex;}
+    if(v[vorige]===undefined)v[vorige]=s.slice(pos);
+    const soort=netjes(v._).toLowerCase();
+    uit.soort=/incasso/.test(soort)?'incasso':/ideal/.test(soort)?'ideal':/acceptgiro/.test(soort)?'acceptgiro':/overb/.test(soort)?'overboeking':(soort||'overig');
+    uit.naam=netjes(v.naam);
+    uit.iban=String(v.iban||'').replace(/\s+/g,'').toUpperCase();
+    uit.oms=netjes(v.omschrijving||v.betalingskenm||'');
+    const e=netjes(v.kenmerk);uit.kenmerk=/^NOTPROVIDED$/i.test(e.replace(/\s+/g,''))?'':e;
+    return uit;
+  }
+  const delen=breed.split(/\s{2,}/).map(netjes).filter(Boolean);
+  uit.naam=delen.length>1?delen[0]:s.slice(0,60);
+  uit.oms=delen.length>1?delen.slice(1).join(' '):'';
+  return uit;
+}
+function leesMt940(tekst){
+  const t=String(tekst||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
+  if(/<Document[\s>]/.test(t)||/^\s*<\?xml/.test(t))return {ok:false,fout:'Dit is geen MT940-bestand maar een CAMT/XML-bestand. Kies bij de bank het formaat MT940.'};
+  if(!/(^|\n):20:/.test(t)||!/(^|\n):6[02][FM]:/.test(t))return {ok:false,fout:'Dit lijkt geen MT940-bestand van de bank. Kies bij het downloaden het formaat MT940.'};
+  const berichten=[];let B=null,veld=null;
+  for(const regel of t.split('\n')){
+    const m=regel.match(/^:(\d{2}[A-Z]?):(.*)$/);
+    if(m){
+      if(m[1]==='20'){B=[];berichten.push(B);}
+      if(!B)continue;
+      veld={tag:m[1],regels:[m[2]]};B.push(veld);
+    }else if(/^-\}?\s*$/.test(regel)){B=null;veld=null;}
+    else if(veld&&regel.trim()!=='')veld.regels.push(regel);
+  }
+  const saldo=x=>{const m=String(x).trim().match(/^([CD])(\d{6})([A-Z]{3})(\d+,\d{0,2})$/);if(!m)return null;const c=mt940Cent(m[4]),d=mt940Dag(m[2]);return c===null||!d?null:{d:d,cent:m[1]==='D'?-c:c,valuta:m[3]};};
+  const afschriften=[],fouten=[];
+  for(const velden of berichten){
+    const A={rekening:'',nr:'',begin:null,eind:null,regels:[]};let laatste=null,dicht=false;
+    for(const f of velden){
+      const eerste=f.regels[0];
+      if(f.tag==='25'){let r=eerste.replace(/\s+/g,'').toUpperCase();if(/^[A-Z]{2}\d{2}[A-Z0-9]{4}\d{10}[A-Z]{3}$/.test(r))r=r.slice(0,-3);A.rekening=r;}
+      else if(f.tag==='28'||f.tag==='28C')A.nr=eerste.trim();
+      else if(f.tag==='60F'||f.tag==='60M'){A.begin=saldo(eerste);if(!A.begin)fouten.push('Beginsaldo niet te lezen: ":'+f.tag+':'+eerste+'"');}
+      else if(f.tag==='62F'||f.tag==='62M'){A.eind=saldo(eerste);dicht=true;if(!A.eind)fouten.push('Eindsaldo niet te lezen: ":'+f.tag+':'+eerste+'"');}
+      else if(f.tag==='61'){
+        const m=eerste.match(/^(\d{6})(\d{4})?(RC|RD|C|D)([A-Z])?(\d+,\d{0,2})([A-Z])([A-Z0-9]{3})(.*)$/);
+        const valuta=m?mt940Dag(m[1]):null,boek=m&&valuta?mt940BoekDag(valuta,m[2]):null,cent=m?mt940Cent(m[5]):null;
+        if(!m||!valuta||!boek||cent===null){fouten.push('Regel niet te lezen: ":61:'+eerste+'"');laatste=null;continue;}
+        const bij=m[3]==='C'||m[3]==='RD',ref=m[8].split('//');
+        laatste={volg:A.regels.length+1,boek:boek,valuta:valuta,cent:bij?cent:-cent,code:m[6]+m[7],ref:(ref[0]||'').trim(),ruw:null,storno:m[3].length===2};
+        A.regels.push(laatste);
+      }
+      else if(f.tag==='86'){
+        if(laatste&&!dicht&&laatste.ruw===null){
+          /* regels van 65 tekens zijn hard afgebroken (midden in een woord); een kortere regel eindigde op een spatie */
+          laatste.ruw=f.regels.map((r,i)=>i<f.regels.length-1&&r.length<65?r+' ':r).join('').trim();
+        }
+      }
+    }
+    if(!A.begin||!A.eind){if(!fouten.length)fouten.push('Een afschrift heeft geen begin- of eindsaldo'+(A.nr?' (afschrift '+A.nr+')':'')+'.');continue;}
+    for(const r of A.regels){
+      if(r.ruw===null)r.ruw='';
+      const x=mt940Tekst(r.ruw);
+      r.bedrag=r.cent/100;r.soort=r.storno?'storno':x.soort;r.naam=x.naam;r.iban=x.iban;r.oms=x.oms;r.kenmerk=x.kenmerk;r.pin=x.pin;
+      delete r.storno;
+    }
+    const som=A.regels.reduce((a,r)=>a+r.cent,0);
+    A.klopt=A.begin.cent+som===A.eind.cent;
+    if(!A.klopt)fouten.push('Afschrift '+(A.nr||'')+' van '+A.eind.d+' sluit niet: beginsaldo plus de regels is niet het eindsaldo.');
+    afschriften.push(A);
+  }
+  if(fouten.length)return {ok:false,fout:fouten[0],fouten:fouten};
+  if(!afschriften.length)return {ok:false,fout:'Er staan geen afschriften in dit bestand.'};
+  const alle=afschriften.flatMap(a=>a.regels),dagen=afschriften.map(a=>a.eind.d).concat(alle.map(r=>r.boek)).sort();
+  return {ok:true,formaat:'MT940',afschriften:afschriften,aantal:alle.length,van:dagen[0],tot:dagen[dagen.length-1],rekeningen:[...new Set(afschriften.map(a=>a.rekening))]};
+}
+/* MT940-EIND */
+/* ---------- Boekhouding: de bankregels naast bonnen, facturen, Tikkies en inkoop ---------- */
+let BOEK=null;        /* antwoord van fin_boekhouding; de site-versie vult dit */
+let boekStaat='klaar'; /* laden | klaar | fout; de site-versie zet dit */
+let boekHulp=null;    /* {upload(bestand), beslis(id, actie, gegevens)}; de site-versie vult dit */
+const BK_RUB={tikkie:'Tikkie-uitbetalingen',termijn:'Betaald door klanten',factuur:'Facturen',bon:'Bonnen',inkoop:'Inkoop',bank:'Bankkosten',belasting:'Belastingdienst',kas:'Contant opgenomen',intern:'Eigen rekening of gelieerd bedrijf',prive:'Privé',loon:'Loon',overig:'Overig, geen stuk nodig'};
+const BK_VOLG=['tikkie','termijn','factuur','bon','inkoop','bank','belasting','kas','intern','prive','loon','overig'];
+const BK_EEN={bon:'Bon',factuur:'Factuur',inkoop:'Inkoop',termijn:'Termijn',tikkie:'Tikkie'};
+const BK_REDEN=[['prive','Privé'],['intern','Eigen rekening'],['bank','Bankkosten'],['belasting','Belasting'],['kas','Contant'],['loon','Loon'],['overig','Anders']];
+function hertekenBk(){const y=window.scrollY;render();window.scrollTo(0,y);}
+function boekhoudingScherm(){
+  const P=perioden(state.peil).find(x=>x.id===state.periode);
+  const B=BOEK&&typeof BOEK==='object'&&Array.isArray(BOEK.regels)?BOEK:null;
+  const S=state.bk,frag=document.createDocumentFragment(),kan=!!boekHulp;
+  const lijstVan=x=>Array.isArray(x)?x:[];
+  const alle=B?B.regels:[],rek=lijstVan(B&&B.rekeningen),gaten=lijstVan(B&&B.gaten),best=lijstVan(B&&B.bestanden);
+  const los=B&&B.los&&typeof B.los==='object'?B.los:{};
+  const inP=d=>{const t=toD(d);return t>=P.van&&t<=P.tot;};
+  const rows=alle.filter(x=>inP(x.d));
+  const som=l=>l.reduce((a,x)=>a+(Number(x.b)||0),0);
+  const stuks=(n,een,meer)=>n+' '+(n===1?een:meer);
+  const doe=(id,actie,gegevens)=>{if(boekHulp)boekHulp.beslis(id,actie,gegevens);};
+
+  /* bank: bestand uploaden en de stand per rekening */
+  let upl=null;
+  if(kan){
+    const kies=h('input',{type:'file',class:'vh',id:'bk-bestand'});
+    kies.addEventListener('change',()=>{const f=kies.files&&kies.files[0];kies.value='';if(f&&boekHulp)boekHulp.upload(f);});
+    upl=h('label',{class:'btn btn-or bk-upload'+(S.bezig==='upload'?' uit':''),for:'bk-bestand'},kies,S.bezig==='upload'?'Bezig met inlezen':'Bankbestand uploaden');
+  }
+  const rekKort=r=>{const s=String(r.rek||'');return s.length>8?'…'+s.slice(-4):s;};
+  frag.append(h('section',{class:'sec'},
+    h('div',{class:'sec-h'},h('h2',{class:'ct'},'Bank'),upl),
+    rek.length?h('ul',{class:'mailstand bk-stand','aria-label':'Stand van de bank'},
+      rek.map(r=>h('li',null,h('span',{class:'stip ok','aria-hidden':'true'}),h('span',{class:'t'},h('b',null,'Rekening '+rekKort(r)),' · bijgewerkt t/m '+kort(toD(r.tm))+' · saldo '+eur2(r.saldo)))),
+      gaten.map(g=>h('li',null,h('span',{class:'stip fout','aria-hidden':'true'}),h('span',{class:'t'},'Tussen '+kort(toD(g.na))+' en '+kort(toD(g.voor))+' ontbreekt een stuk: het saldo sluit daar niet aan. Upload ook het bestand van die dagen.'))))
+    :h('p',{class:'leeg',style:'padding-top:0'},boekStaat==='laden'?'De boekhouding wordt opgehaald.':boekStaat==='fout'?'De boekhouding kon niet worden opgehaald. Tik op Ververs.':'Nog geen bankbestand. Download bij ABN AMRO de transacties als MT940 en upload het bestand hier. De regels worden uitgelezen en vanzelf gekoppeld aan bonnen, facturen en Tikkies.'),
+    S.melding?h('p',{class:'bk-meld '+(S.melding.soort||''),role:'status'},S.melding.tekst):null));
+
+  const klaar=rows.filter(x=>x.st==='gekoppeld'||x.st==='geen_stuk'),doen=rows.filter(x=>x.st==='open'||x.st==='voorstel');
+  const alleDoen=alle.filter(x=>x.st==='open'||x.st==='voorstel');
+  const zonder=lijstVan(los.bonnen).filter(x=>x.m!=='contant'&&inP(x.d)).map(x=>({s:'bon',t:x.lev||x.oms||'Bon',u:x.lev?x.oms:'',d:x.d,b:x.b,pdf:x.pdf,foto:x.foto}))
+    .concat(lijstVan(los.facturen).filter(x=>inP(x.d)).map(x=>({s:'factuur',t:x.lev||'Factuur',u:x.nr?'nr. '+x.nr:x.oms,d:x.d,b:x.b,pdf:x.pdf})));
+  frag.append(h('section',{class:'blok'},h('div',{class:'mgrid'},
+    tegel('Bankregels',String(rows.length),'','bij '+eur2(som(rows.filter(x=>x.b>0)))+' · af '+eur2(-som(rows.filter(x=>x.b<0)))),
+    tegel('Geregeld',String(klaar.length),'green',rows.length?Math.round(klaar.length/rows.length*100)+'% van de regels':'geen regels'),
+    tegel('Nog doen',String(doen.length),'grey',doen.length?eur2(doen.reduce((a,x)=>a+Math.abs(Number(x.b)||0),0))+' zonder stuk':'niets open',doen.length>0),
+    tegel('Stuk zonder betaling',String(rek.length?zonder.length:0),'grey',rek.length&&zonder.length?'niet op de bank gevonden':'niets open'))));
+
+  /* een gekoppeld of voorgesteld stuk onder een bankregel */
+  const stukRegel=k=>h('span',{class:'bk-stuk'},h('b',null,k.t||BK_EEN[k.s]||'Stuk'),k.u?' · '+k.u:'',k.d?' · '+kort(toD(k.d)):'',' · '+eur2(k.b),
+    k.geen?h('span',{class:'tk-vlag'},'geen factuur gevonden'):null,k.open?h('span',{class:'tk-vlag'},'termijn staat nog open bij debiteuren'):null);
+  const pdfKnop=k=>{if(!(k.pdf||k.foto)||!bonOpener)return null;
+    const b=h('button',{type:'button',class:'bk-los','aria-label':'Stuk openen: '+(k.t||'')},k.pdf?'PDF openen':'Foto openen');b.addEventListener('click',()=>bonOpener(k,b));return b;};
+  const hint=x=>{
+    if(x.st==='voorstel')return x.k&&x.k.length?'Voorstel: dit stuk heeft precies dit bedrag':'Voorstel: geen bon nodig'+(x.toel?' · '+x.toel:'');
+    if(x.rub==='bon')return 'Bon ontbreekt';
+    if(x.rub==='vaste_last')return 'Factuur ontbreekt'+(x.toel?' · '+x.toel:'');
+    if(x.rub==='factuur')return 'Factuur of bon ontbreekt';
+    if(x.rub==='tikkie')return x.toel||'Tikkie-uitbetaling niet herkend';
+    if(x.rub==='bij')return 'Bijschrijving niet herkend';
+    return x.hand?'Losgemaakt, nog geen stuk':'Nog geen stuk';
+  };
+  const kandidaten=x=>{
+    const doel=Math.abs(Number(x.b)||0),dag=toD(x.pd||x.d);
+    const bron=x.b<0?
+      lijstVan(los.bonnen).map(s=>({s:'bon',ref:s.id,t:s.lev||s.oms||'Bon',u:s.lev?s.oms:'',d:s.d,b:s.b}))
+        .concat(lijstVan(los.facturen).map(s=>({s:'factuur',ref:s.id,t:s.lev||'Factuur',u:s.nr?'nr. '+s.nr:s.oms,d:s.d,b:s.b})),
+                lijstVan(los.inkoop).map(s=>({s:'inkoop',ref:s.id,t:s.naam||'Inkoop',u:s.nr||'',d:s.d,b:s.b})))
+      :lijstVan(los.termijnen).map(s=>({s:'termijn',ref:s.id,t:s.fac||'Verkoop',u:[s.label,s.klant].filter(Boolean).join(' · '),d:s.d,b:s.b}));
+    return bron.map(k=>Object.assign(k,{verschil:Math.abs((Number(k.b)||0)-doel),dagen:k.d?Math.abs(toD(k.d)-dag)/DAY:999}))
+      .filter(k=>k.verschil<0.005||(x.b<0&&k.dagen<=10&&k.verschil<=Math.max(2,doel*0.25)))   /* precies dit bedrag, of rond die dag met een klein verschil */
+      .sort((a,b)=>a.verschil-b.verschil||a.dagen-b.dagen).slice(0,8);
+  };
+  const item=x=>{
+    const paneel=S.open===x.id?S.paneel:null,isV=x.st==='voorstel',druk=S.bezig===x.id;
+    const knop=(tekst,fn,vol)=>{const b=h('button',{type:'button',class:'bk-knop'+(vol?' vol':''),disabled:!kan||druk},tekst);b.addEventListener('click',fn);return b;};
+    const wissel=p=>()=>{const dicht=S.open===x.id&&S.paneel===p;S.open=dicht?null:x.id;S.paneel=dicht?null:p;S.toel='';S.altijd=false;hertekenBk();};
+    const el=h('article',{class:'bk-item'+(isV?' voorstel':''),'data-regel':x.id},
+      h('div',{class:'bk-top'},
+        h('div',{class:'bk-naam'},x.naam||'Onbekend',h('small',null,[kort(toD(x.d)),x.oms].filter(Boolean).join(' · '))),
+        h('div',{class:'bk-bedrag num'+(x.b>0?' bij':'')},(x.b>0?'+':'')+eur2(x.b))),
+      h('p',{class:'bk-hint'+(isV?' groen':'')},hint(x)),
+      isV?(x.k||[]).map(k=>h('div',null,stukRegel(k),pdfKnop(k))):null,
+      h('div',{class:'bk-knoppen'},
+        isV?knop('Klopt',()=>doe(x.id,'bevestig'),true):null,
+        isV?knop('Klopt niet',()=>doe(x.id,'los')):null,
+        !isV?knop(x.b<0?'Stuk kiezen':'Factuur kiezen',wissel('kies'),!paneel):null,
+        !isV?knop(x.b<0?'Geen bon nodig':'Geen factuur',wissel('geen')):null));
+    if(paneel==='kies'){
+      const ks=kandidaten(x);
+      el.append(h('div',{class:'bk-paneel'},
+        ks.length?ks.map(k=>h('div',{class:'bk-kand'},
+            h('span',null,k.t,h('small',null,[BK_EEN[k.s],k.u,k.d?kort(toD(k.d)):'',eur2(k.b)+(k.verschil>=0.005?' (ander bedrag)':'')].filter(Boolean).join(' · '))),
+            knop('Kies',()=>doe(x.id,'koppel',{soort:k.s,ref:k.ref}))))
+        :h('p',{class:'regel',style:'margin:0'},x.b<0?'Er is geen los stuk dat hierbij past. Maak een foto van de bon in de verkoop-app (Bonnetje), of wacht tot de factuur per mail binnen is: dan wordt hij vanzelf gekoppeld.':'Er is geen termijn met dit bedrag die nog niet aan een betaling hangt. Staat de verkoop al in de verkoop-app?')));
+    }
+    if(paneel==='geen'){
+      const veld=h('input',{type:'text',class:'bk-veld',placeholder:'Toelichting (mag leeg)',maxlength:'200','aria-label':'Toelichting',value:S.toel||''});
+      veld.addEventListener('input',()=>{S.toel=veld.value;});
+      const vink=h('input',{type:'checkbox',id:'bk-altijd'});vink.checked=!!S.altijd;vink.addEventListener('change',()=>{S.altijd=vink.checked;});
+      el.append(h('div',{class:'bk-paneel'},
+        veld,
+        x.naam?h('label',{class:'bk-vink',for:'bk-altijd'},vink,'Voortaan altijd zo voor '+x.naam):null,
+        h('div',{class:'bk-knoppen',role:'group','aria-label':'Reden'},
+          BK_REDEN.filter(r=>x.b<0||(r[0]!=='bank'&&r[0]!=='loon'&&r[0]!=='kas')).map(r=>knop(r[1],()=>doe(x.id,'geen_stuk',{rubriek:r[0],toelichting:S.toel||'',altijd:!!S.altijd}))))));
+    }
+    return el;
+  };
+  const bron=S.alles?alleDoen:doen;
+  const lijst=bron.slice().sort((a,b)=>(a.st==='voorstel'?0:1)-(b.st==='voorstel'?0:1)||toD(b.d)-toD(a.d));
+  const kiesBereik=(alles,tekst)=>{const b=h('button',{type:'button',class:'tk-kies','aria-pressed':String(!!S.alles===alles)},tekst);b.addEventListener('click',()=>{S.alles=alles;hertekenBk();});return b;};
+  if(B&&alle.length)frag.append(h('section',{class:'blok'},
+    h('div',{class:'sec-h',style:'margin:0'},h('h2',{class:'ct'},'Nog doen',' ',h('small',null,stuks(lijst.length,'regel','regels'))),
+      h('div',{class:'tk-kiezer',role:'group','aria-label':'Welke regels'},kiesBereik(true,'Alles'),kiesBereik(false,'Deze periode'))),
+    lijst.length?h('div',{class:'bk-lijst'},lijst.slice(0,60).map(item),lijst.length>60?h('p',{class:'regel',style:'margin:0'},'En nog '+(lijst.length-60)+' meer. Kies een kortere periode om ze te zien.'):null)
+      :h('p',{class:'bk-meld goed',style:'margin:0'},S.alles?'Alles is geregeld. Er staat niets open.':'In deze periode staat niets open.')));
+
+  /* geregeld, per soort; bij een Tikkie-uitbetaling staan de Tikkies eronder */
+  const groepen=new Map();
+  for(const x of klaar){const r=x.rub||'overig';if(!groepen.has(r))groepen.set(r,[]);groepen.get(r).push(x);}
+  const volg=BK_VOLG.filter(r=>groepen.has(r)).concat([...groepen.keys()].filter(r=>BK_VOLG.indexOf(r)<0));
+  if(klaar.length){
+    const sec=h('section',{class:'blok'},h('h2',{class:'ct'},'Geregeld',' ',h('small',null,stuks(klaar.length,'regel','regels')+' in deze periode')));
+    for(const r of volg){
+      const l=groepen.get(r);
+      const d=h('details',{class:'bk-groep','data-groep':r},
+        h('summary',null,h('span',null,BK_RUB[r]||r,' ',h('small',null,stuks(l.length,'regel','regels'))),h('span',{class:'num'},eur2(som(l)))),
+        h('div',{class:'rol'},h('table',{class:'tbl bonnen tk'},
+          h('thead',null,h('tr',null,h('th',{scope:'col'},'Datum'),h('th',{scope:'col',class:'naam'},'Bankregel'),h('th',{scope:'col'},'Bedrag'))),
+          h('tbody',null,l.map(x=>{
+            const b=kan?h('button',{type:'button',class:'bk-los','aria-label':'Losmaken: '+(x.naam||'')},'Losmaken'):null;if(b)b.addEventListener('click',()=>doe(x.id,'los'));
+            return h('tr',null,h('td',{class:'num nm'},kort(toD(x.d))),
+              h('td',{class:'naam'},x.naam||'Onbekend',h('span',{class:'bon-sub'},[x.oms,x.toel,x.hand?'zelf gekozen':''].filter(Boolean).join(' · ')),
+                (x.k||[]).map(k=>h('span',{class:'bk-rij'},stukRegel(k),pdfKnop(k))),b),
+              h('td',{class:'num nm'},eur2(x.b)));})))));
+      if(S.groepen[r])d.open=true;
+      d.addEventListener('toggle',()=>{if(d.open)S.groepen[r]=true;else delete S.groepen[r];});
+      sec.append(d);
+    }
+    frag.append(sec);
+  }
+
+  if(rek.length&&zonder.length)frag.append(h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Stuk zonder betaling op de bank')),
+    h('div',{class:'rol'},h('table',{class:'tbl bonnen tk'},
+      h('thead',null,h('tr',null,h('th',{scope:'col'},'Datum'),h('th',{scope:'col',class:'naam'},'Stuk'),h('th',{scope:'col'},'Bedrag'))),
+      h('tbody',null,zonder.map(k=>h('tr',null,h('td',{class:'num nm'},k.d?kort(toD(k.d)):'–'),
+        h('td',{class:'naam'},k.t,h('span',{class:'bon-sub'},[BK_EEN[k.s],k.u].filter(Boolean).join(' · ')),pdfKnop(k)),
+        h('td',{class:'num nm'},eur2(k.b))))))),
+    h('p',{class:'regel'},'Deze pinbonnen en facturen zijn niet op de bank gevonden. Dat kan kloppen: de bank is nog niet bijgewerkt tot die dag, de factuur is nog niet betaald, of er is toch contant betaald.')));
+
+  const oud=rows.filter(x=>x.st==='voor_start').length;
+  frag.append(h('p',{class:'regel',style:'margin:0'},
+    (oud?stuks(oud,'regel','regels')+' in deze periode '+(oud===1?'is':'zijn')+' van voor de start op 1 januari 2027 en '+(oud===1?'hoeft':'hoeven')+' niet afgehandeld te worden. ':'')+
+    (best.length?'Laatste bestand: '+(best[0].naam||'bankbestand')+(best[0].van&&best[0].tot?', '+kort(toD(best[0].van))+' t/m '+kort(toD(best[0].tot)):'')+', '+best[0].nieuw+' nieuw'+(best[0].dubbel?' en '+best[0].dubbel+' die er al stonden':'')+'. ':'')+
+    'Een bankregel is geregeld als er een stuk met precies hetzelfde bedrag bij hoort (bon, factuur uit de mail, inkoop, de Tikkie-betalingen van een uitbetaling of een termijn van een verkoop), of als er geen bon bij nodig is (bankkosten, Belastingdienst, geld opnemen). Past een stuk alleen op bedrag, dan krijg je een voorstel. Regels die al zijn ingelezen worden overgeslagen, dus overlappende bestanden zijn geen probleem.'));
+  return frag;
+}
+
 /* ---------- schermen ---------- */
 let huidigeTekenaars=[];
 function render(){
@@ -790,15 +1132,16 @@ function render(){
   document.getElementById('balk-periode').hidden=isVr;document.getElementById('pt-rij').hidden=isVr;
   if(isVr)document.getElementById('peil-doos').hidden=true;
   document.getElementById('terug-rij').hidden=isVandaag||isVr;
-  const isAdm=state.view==='administratie',isBet=state.view==='betalingen';
+  const isAdm=state.view==='administratie',isBet=state.view==='betalingen',isBoek=state.view==='boekhouding';
   if(isVr)app.append(voorraadScherm(vrLijn));
   if(isAdm)app.append(administratieScherm());
   if(isBet)app.append(betalingenScherm());
-  if(!isVr&&!isAdm&&!isBet&&state.peil<START)app.append(h('div',{class:'let-op'},'Je kijkt naar een peildatum van voor de start op 1 januari 2027. Deze cijfers zijn historisch en niet exact.'));
+  if(isBoek)app.append(boekhoudingScherm());
+  if(!isVr&&!isAdm&&!isBet&&!isBoek&&state.peil<START)app.append(h('div',{class:'let-op'},'Je kijkt naar een peildatum van voor de start op 1 januari 2027. Deze cijfers zijn historisch en niet exact.'));
   if(!DATA.verkopen.length)app.append(h('div',{class:'let-op'},'Voor dit account zijn nog geen verkopen gevonden.'));
   if(state.view==='overzicht'){
     app.append(blok('nieuw'),blok('tweedehands'),blok('totaal'),controles());
-  }else if(!isVr&&!isAdm&&!isBet){
+  }else if(!isVr&&!isAdm&&!isBet&&!isBoek){
     const lijn=state.view,L=LIJNEN[lijn],K=kpis(lijn,state.peil),k=K.find(x=>x.id===state.periode);
     const kp=lijn==='nieuw'?(DATA.controles||[]).find(c=>c.code==='kostprijs_ontbreekt'):null;
     if(kp&&kp.aantal>0)app.append(h('div',{class:'let-op'},'Bij '+kp.aantal+' nieuwe producten ontbreekt de kostprijs. Een verkoop daarvan telt met te veel winst mee tot de kostprijs is ingevuld.'));
@@ -809,8 +1152,8 @@ function render(){
     const g=grafiek(lijn);app.append(g);if(g.__teken)tekenaars.push(g.__teken);
     app.append(laatste(lijn));
   }
-  for(const v of ['overzicht','nieuw','voorraad-nieuw','tweedehands','voorraad','administratie','betalingen']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
-  const kop=state.view==='overzicht'?['Overzicht','']:isAdm?['Administratie','bonnen en facturen']:isBet?['Betalingen','Tikkie']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
+  for(const v of ['overzicht','nieuw','voorraad-nieuw','tweedehands','voorraad','administratie','betalingen','boekhouding']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+  const kop=state.view==='overzicht'?['Overzicht','']:isAdm?['Administratie','bonnen en facturen']:isBet?['Betalingen','Tikkie']:isBoek?['Boekhouding','bank en stukken']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
   document.getElementById('pagina-titel').textContent=kop[0];
   const pc=document.getElementById('pagina-chip');pc.hidden=!kop[1];pc.textContent=kop[1];
   for(const p of PERIODEN)document.getElementById('p-'+p).setAttribute('aria-pressed',String(state.periode===p));
@@ -839,6 +1182,7 @@ function netwerkFout(e){return !!e&&(e.name==='AuthRetryableFetchError'||e.statu
 function wanneerTekst(){try{return new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(DATA.gemaakt_op));}catch(e){return String(DATA.gemaakt_op).slice(0,16);}}
 function naarLogin(tekst){
   DATA=null;wisCache();sluitMenu();
+  BOEK=null;boekAfdruk='';boekStaat='laden';state.bk.open=null;state.bk.paneel=null;state.bk.melding=null;
   document.getElementById('login-err').textContent=tekst||'';
   zetStaat('login');
 }
@@ -875,8 +1219,11 @@ async function laad(){
     dagBijLaden=vandaag;
     DATA=j;bron='live';bewaarCache(sessie.user&&sessie.user.id,j);melding('');
     zetStaat('app');
-    if(anders||dagWissel||!wasApp){const y=window.scrollY;render();if(wasApp)window.scrollTo(0,y);}
+    /* tijdens het afhandelen van een bankregel (paneel open of bezig met opslaan) blijft het scherm staan */
+    const druk=wasApp&&state.view==='boekhouding'&&(state.bk.open||state.bk.bezig);
+    if((anders||dagWissel||!wasApp)&&!druk){const y=window.scrollY;render();if(wasApp)window.scrollTo(0,y);}
     else stand();
+    laadBoek().then(nieuw=>{if(nieuw&&state.view==='boekhouding'&&staat()==='app'&&!(state.bk.open||state.bk.bezig))hertekenBk();});
   }catch(e){
     mislukt('De cijfers konden niet worden opgehaald.');
   }finally{bezig=false;knop.disabled=false;}
@@ -896,6 +1243,62 @@ async function openBon(b,knop){
     if(w)w.close();
     melding('De bon kon niet worden geopend. Probeer het opnieuw.');
   }finally{knop.disabled=false;}
+}
+/* Boekhouding: de bankregels ophalen, een bankbestand inlezen, een regel afhandelen. */
+let boekAfdruk='';
+function boekTekst(b){return JSON.stringify([b.regels,b.los,b.rekeningen,b.gaten,b.bestanden]);}
+async function laadBoek(){
+  if(!sb)return false;
+  const was=boekStaat;
+  try{
+    const r=await sb.rpc('fin_boekhouding');
+    if(r.error||!r.data||r.data.versie!==1||!Array.isArray(r.data.regels)){if(!BOEK)boekStaat='fout';return was!==boekStaat;}
+    const na=boekTekst(r.data),anders=na!==boekAfdruk;
+    BOEK=r.data;boekAfdruk=na;boekStaat='klaar';
+    return anders||was!==boekStaat;
+  }catch(e){if(!BOEK)boekStaat='fout';return was!==boekStaat;}
+}
+/* Alleen een nette melding uit de database doorgeven (die schrijven we zelf, in het Nederlands); al het andere wordt een algemene tekst. */
+function boekFout(e,anders){
+  const t=e&&e.message?String(e.message):'';
+  return /^[A-Z][^{}<>]{8,220}\.$/.test(t)&&!/fetch|jwt|permission|function|relation|column|syntax|schema|json/i.test(t)?t:anders;
+}
+async function boekUpload(bestand){
+  const S=state.bk;
+  if(!sb||!bestand||S.bezig)return;
+  S.bezig='upload';S.melding={soort:'',tekst:'Bestand lezen: '+bestand.name};hertekenBk();
+  try{
+    if(bestand.size>4000000)throw new Error('Dit bestand is te groot voor een bankbestand.');
+    const buf=await bestand.arrayBuffer();
+    let tekst;try{tekst=new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch(e){tekst=new TextDecoder('windows-1252').decode(buf);}
+    const uit=leesMt940(tekst);
+    if(!uit.ok){S.melding={soort:'fout',tekst:uit.fout+' Er is niets ingelezen.'};return;}
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf))).map(b=>b.toString(16).padStart(2,'0')).join('');
+    const r=await sb.rpc('bank_importeer',{p_bestand:{naam:bestand.name,sha256:hash,inhoud:tekst,afschriften:uit.afschriften.map(a=>({rekening:a.rekening,nr:a.nr,begin:a.begin,eind:a.eind,regels:a.regels}))}});
+    if(r.error)throw r.error;
+    const j=r.data||{};
+    await laadBoek();
+    const dag=iso=>{try{return new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'long'}).format(new Date(iso));}catch(e){return '';}};
+    const bereik=j.van&&j.tot?' ('+kort(toD(j.van))+' t/m '+kort(toD(j.tot))+')':'';
+    if(j.al_ingelezen)S.melding={soort:'',tekst:'Dit bestand was al ingelezen'+(j.eerder_op?' op '+dag(j.eerder_op):'')+'. Er is niets veranderd.'};
+    else if(!j.nieuw)S.melding={soort:'',tekst:(j.regels?'Alle '+j.regels+' regels uit dit bestand'+bereik+' stonden er al.':'In dit bestand'+bereik+' staan geen regels.')+' Er is niets veranderd.'};
+    else S.melding={soort:'goed',tekst:j.nieuw+' nieuwe '+(j.nieuw===1?'regel':'regels')+' ingelezen'+bereik+(j.dubbel?', '+j.dubbel+' stonden er al':'')+'. '+j.geregeld+' vanzelf geregeld, '+j.nog_doen+' nog te doen'+(j.voor_start?', '+j.voor_start+' van voor de start':'')+'.'};
+  }catch(e){
+    S.melding={soort:'fout',tekst:boekFout(e,'Het inlezen is niet gelukt. Er is niets veranderd. Probeer het opnieuw.')};
+  }finally{S.bezig=null;hertekenBk();}
+}
+async function boekBeslis(id,actie,gegevens){
+  const S=state.bk;
+  if(!sb||S.bezig)return;
+  S.bezig=id;hertekenBk();
+  try{
+    const r=await sb.rpc('boek_beslis',{p_regel:id,p_actie:actie,p_data:gegevens||{}});
+    if(r.error)throw r.error;
+    await laadBoek();
+    S.open=null;S.paneel=null;S.melding=null;
+  }catch(e){
+    S.melding={soort:'fout',tekst:boekFout(e,'Opslaan is niet gelukt. Probeer het opnieuw.')};
+  }finally{S.bezig=null;hertekenBk();}
 }
 async function doeLogin(ev){
   ev.preventDefault();
@@ -923,7 +1326,7 @@ function misschien(){
   if(Date.now()-laatstePoging>15000)laad();
 }
 function begin(){
-  bonOpener=openBon;
+  bonOpener=openBon;boekHulp={upload:boekUpload,beslis:boekBeslis};boekStaat='laden';
   start({});
   document.getElementById('login-form').addEventListener('submit',doeLogin);
   document.getElementById('uitloggen').addEventListener('click',uitloggen);
