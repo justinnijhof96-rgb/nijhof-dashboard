@@ -160,7 +160,7 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
     </div>
     <a class="side-link" href="#administratie" id="nav-administratie">
       <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5h6l3 3v10H5z"/><path d="M11 2.5v3h3M7.5 9h4M7.5 12h4"/></svg>
-      Administratie <small>bonnen</small>
+      Administratie <small>bonnen en facturen</small>
     </a>
   </nav>
   <div class="side-foot"><span>Startpunt 1 januari 2027</span><button type="button" id="uitloggen">Uitloggen</button></div>
@@ -317,6 +317,12 @@ table.tbl{width:100%;border-collapse:collapse}
 .tbl.bonnen td:last-child{width:1%}
 .bon-open{border:1px solid var(--bd);background:var(--wd);border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;color:var(--or-tekst);cursor:pointer;white-space:nowrap}
 .bon-open[disabled]{opacity:.5;cursor:wait}
+.mailstand{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--bd);display:grid;gap:6px;font-size:12px;color:var(--gr)}
+.mailstand li{display:flex;gap:8px;align-items:baseline;min-width:0}
+.mailstand .stip{flex:none;width:8px;height:8px;border-radius:50%;background:#94A3B8;transform:translateY(-1px)}
+.mailstand .stip.ok{background:#10B981}.mailstand .stip.fout{background:#DC2626}.mailstand .stip.wacht{background:#F59E0B}
+.mailstand b{color:var(--tx);font-weight:600}
+.mailstand span.t{min-width:0;overflow-wrap:anywhere}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 details{font-size:12.5px}
 details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px 0}
@@ -602,31 +608,64 @@ const eur2=v=>{const n=Number(v);return isNaN(n)?'–':(n<0?'−':'')+'€'+nf2.
 let bonOpener=null; /* opent de PDF van een bon; ingevuld door de site-versie (heeft de database-koppeling) */
 function administratieScherm(){
   const P=perioden(state.peil).find(x=>x.id===state.periode);
+  const binnen=x=>{const t=toD(x.d);return t>=P.van&&t<=P.tot;};
   const alle=Array.isArray(DATA.bonnen)?DATA.bonnen:[];
-  const rows=alle.filter(b=>{const t=toD(b.d);return t>=P.van&&t<=P.tot;});
-  const som=k=>rows.reduce((x,b)=>x+(Number(b[k])||0),0);
+  const alleF=Array.isArray(DATA.facturen)?DATA.facturen:[];
+  const rows=alle.filter(binnen),rowsF=alleF.filter(binnen);
+  const som=(lijst,k)=>lijst.reduce((x,b)=>x+(Number(b[k])||0),0);
+  const stuks=(n,een,meer)=>n+' '+(n===1?een:meer);
+  const openKnop=(x,wat)=>{
+    const pad=x.pdf||x.foto;
+    if(!pad)return null;
+    const knop=h('button',{type:'button',class:'bon-open','aria-label':wat+' openen: '+(x.lev||x.oms||'')},x.pdf?'PDF':'Foto');
+    knop.addEventListener('click',()=>{if(bonOpener)bonOpener(x,knop);});
+    return knop;
+  };
+  const bedragCel=x=>{const btw=(Number(x.h)||0)+(Number(x.l)||0);
+    return h('td',{class:'num nm'},x.b===null||x.b===undefined?'–':eur2(x.b),btw!==0?h('span',{class:'bon-sub'},'btw '+eur2(btw)):null);};
+  const kopRij=naam=>h('thead',null,h('tr',null,h('th',{scope:'col'},'Datum'),h('th',{scope:'col',class:'naam'},naam),h('th',{scope:'col'},'Bedrag'),h('th',{scope:'col'},h('span',{class:'vh'},'Openen'))));
   const frag=document.createDocumentFragment();
   frag.append(h('section',{class:'blok'},h('div',{class:'mgrid'},
-    tegel('Bonnen',String(rows.length),'grey'),
-    tegel('Totaal incl. btw',eur2(som('b')),''),
-    tegel('Btw 21%',eur2(som('h')),'grey'),
-    tegel('Btw 9%',eur2(som('l')),'grey'))));
-  const lijst=h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Bonnen'),
+    tegel('Bonnen',eur2(som(rows,'b')),'',stuks(rows.length,'bon','bonnen')),
+    tegel('Facturen',eur2(som(rowsF,'b')),'',stuks(rowsF.length,'factuur','facturen')),
+    tegel('Btw 21%',eur2(som(rows,'h')+som(rowsF,'h')),'grey','bonnen en facturen'),
+    tegel('Btw 9%',eur2(som(rows,'l')+som(rowsF,'l')),'grey','bonnen en facturen'))));
+
+  frag.append(h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Bonnen'),
       h('span',{class:'regel'},alle.length===rows.length?null:alle.length+' in totaal')),
-    rows.length?h('div',{class:'rol'},h('table',{class:'tbl bonnen'},
-      h('thead',null,h('tr',null,h('th',{scope:'col'},'Datum'),h('th',{scope:'col',class:'naam'},'Bon'),h('th',{scope:'col'},'Bedrag'),h('th',{scope:'col'},h('span',{class:'vh'},'Openen')))),
-      h('tbody',null,rows.map(b=>{
-        const pad=b.pdf||b.foto,btw=(Number(b.h)||0)+(Number(b.l)||0);
-        const knop=pad?h('button',{type:'button',class:'bon-open','aria-label':'Bon openen: '+(b.lev||b.oms||'')},b.pdf?'PDF':'Foto'):null;
-        if(knop)knop.addEventListener('click',()=>{if(bonOpener)bonOpener(b,knop);});
-        return h('tr',null,
+    rows.length?h('div',{class:'rol'},h('table',{class:'tbl bonnen'},kopRij('Bon'),
+      h('tbody',null,rows.map(b=>h('tr',null,
           h('td',{class:'num nm'},kort(toD(b.d))),
           h('td',{class:'naam'},(b.lev?b.lev+' · ':'')+(b.oms||''),h('span',{class:'bon-sub'},[b.cat,b.m==='contant'?'cash':'pin'].filter(Boolean).join(' · '))),
-          h('td',{class:'num nm'},eur2(b.b),btw>0?h('span',{class:'bon-sub'},'btw '+eur2(btw)):null),
-          h('td',null,knop));
-      })))):h('p',{class:'leeg'},alle.length?'Geen bonnen in deze periode.':'Nog geen bonnen. Een bon voeg je toe in de verkoop-app onder Bonnetje: foto maken, de app leest hem uit.'));
-  frag.append(lijst);
-  frag.append(h('p',{class:'regel',style:'margin:0'},'De btw-bedragen zijn overgenomen van de bon. Bonnen komen uit de verkoop-app (Bonnetje).'));
+          bedragCel(b),
+          h('td',null,openKnop(b,'Bon'))))))):h('p',{class:'leeg'},alle.length?'Geen bonnen in deze periode.':'Nog geen bonnen. Een bon voeg je toe in de verkoop-app onder Bonnetje: foto maken, de app leest hem uit.')));
+
+  /* Facturen uit de mail (postvakken worden elke 3 uur opgehaald) */
+  const mail=DATA.mail&&typeof DATA.mail==='object'?DATA.mail:{};
+  const vakken=Array.isArray(mail.postvakken)?mail.postvakken:[];
+  const gekoppeld=vakken.some(v=>v.ok);
+  const tijd=iso=>{try{return new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(iso));}catch(e){return '';}};
+  const leegF=alleF.length?'Geen facturen in deze periode.':
+    !vakken.length?'Nog geen facturen. De mailkoppeling is nog niet ingesteld.':
+    !gekoppeld?'Nog geen facturen. De mailkoppeling wacht op de wachtwoorden van de postvakken.':
+    'Nog geen facturen binnengekomen. Facturen met een pdf-bijlage verschijnen hier vanzelf.';
+  const stand=vakken.length?h('ul',{class:'mailstand','aria-label':'Stand van de mailkoppeling'},vakken.map(v=>{
+    const wacht=!v.ok&&/^wacht/i.test(v.status||''),fout=v.actief===false||/^(fout|inloggen)/i.test(v.status||'');
+    return h('li',null,h('span',{class:'stip '+(fout?'fout':wacht?'wacht':v.ok?'ok':''),'aria-hidden':'true'}),
+      h('span',{class:'t'},h('b',null,v.adres),' · ',(v.status||'nog niet opgehaald')+(v.run&&!wacht?' ('+tijd(v.run)+')':'')));
+  })):null;
+  frag.append(h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Facturen uit de mail'),
+      h('span',{class:'regel'},alleF.length===rowsF.length?null:alleF.length+' in totaal')),
+    rowsF.length?h('div',{class:'rol'},h('table',{class:'tbl bonnen facturen'},kopRij('Factuur'),
+      h('tbody',null,rowsF.map(f=>h('tr',null,
+          h('td',{class:'num nm'},kort(toD(f.d))),
+          h('td',{class:'naam'},[f.lev,f.oms].filter(Boolean).join(' · ')||'Factuur',h('span',{class:'bon-sub'},[f.nr?'nr. '+f.nr:'',f.cat].filter(Boolean).join(' · '))),
+          bedragCel(f),
+          h('td',null,openKnop(f,'Factuur'))))))):h('p',{class:'leeg'},leegF),
+    stand,
+    Number(mail.overgeslagen)>0?h('p',{class:'regel'},stuks(Number(mail.overgeslagen),'pdf-bijlage','pdf-bijlagen')+' uit de mail overgeslagen: geen factuur.'):null));
+
+  frag.append(h('p',{class:'regel',style:'margin:0'},'De bedragen en btw zijn overgenomen van de bon of factuur. Bonnen komen uit de verkoop-app (Bonnetje) en zijn daar geboekt als kosten. Facturen komen uit de mail en tellen nog niet mee in de winst.'));
   return frag;
 }
 function voorraadScherm(lijn){
@@ -673,7 +712,7 @@ function render(){
     app.append(laatste(lijn));
   }
   for(const v of ['overzicht','nieuw','voorraad-nieuw','tweedehands','voorraad','administratie']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
-  const kop=state.view==='overzicht'?['Overzicht','']:isAdm?['Administratie','bonnen']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
+  const kop=state.view==='overzicht'?['Overzicht','']:isAdm?['Administratie','bonnen en facturen']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
   document.getElementById('pagina-titel').textContent=kop[0];
   const pc=document.getElementById('pagina-chip');pc.hidden=!kop[1];pc.textContent=kop[1];
   for(const p of PERIODEN)document.getElementById('p-'+p).setAttribute('aria-pressed',String(state.periode===p));
@@ -697,7 +736,7 @@ function opgeslagenSessie(){try{const a=JSON.parse(localStorage.getItem(AUTH_KEY
 function leesCache(uid){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');return c&&uid&&c.uid===uid&&geldig(c.data)?c.data:null;}catch(e){return null;}}
 function bewaarCache(uid,data){try{localStorage.setItem(CACHE_KEY,JSON.stringify({uid:uid,data:data}));}catch(e){}}
 function wisCache(){try{localStorage.removeItem(CACHE_KEY);}catch(e){}}
-function vingerafdruk(j){return JSON.stringify([j.peildatum,j.vaste_lasten_maand,j.kpis,j.controles,j.verkopen,j.bonnen||[]]);}
+function vingerafdruk(j){return JSON.stringify([j.peildatum,j.vaste_lasten_maand,j.kpis,j.controles,j.verkopen,j.bonnen||[],j.facturen||[],j.mail||null]);}
 function netwerkFout(e){return !!e&&(e.name==='AuthRetryableFetchError'||e.status===0||/fetch|network|netwerk/i.test(String(e.message||'')));}
 function wanneerTekst(){try{return new Intl.DateTimeFormat('nl-NL',{timeZone:'Europe/Amsterdam',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(DATA.gemaakt_op));}catch(e){return String(DATA.gemaakt_op).slice(0,16);}}
 function naarLogin(tekst){
