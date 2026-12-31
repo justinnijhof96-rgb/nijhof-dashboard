@@ -8,6 +8,7 @@
 //   { actie: "status" }               bereikbaarheid van de mailserver en per postvak of inloggen lukt (zonder iets op te halen)
 //   { actie: "proef", pad: "..." }    een pdf uit de opslag laten uitlezen (niets opslaan)
 //   { actie: "hervat", adres: "..." } een postvak dat na mislukte logins is gepauzeerd weer aanzetten
+//   { actie: "proefronde", adres, sinds } echte mail lezen en laten uitlezen zonder iets op te slaan (controle)
 // Wachtwoorden van de postvakken staan uitsluitend in Supabase → Edge Functions → Secrets;
 // welke secret bij welk postvak hoort staat in de tabel mail_postvakken (kolom geheim).
 //
@@ -136,6 +137,31 @@ Deno.serve(async (req: Request) => {
     if (body?.actie === "hervat" && typeof body?.adres === "string") {
       const { error } = await sb.from("mail_postvakken").update({ actief: true, fouten_op_rij: 0, status: "Hervat" }).eq("adres", body.adres);
       return error ? json({ error: error.message }, 500) : json({ ok: true });
+    }
+    // Proefronde: echte mail lezen en laten uitlezen, maar NIETS opslaan en de stand van het postvak niet wijzigen.
+    // { actie: "proefronde", adres, sinds: "JJJJ-MM-DD", na_uid?, max? }
+    if (body?.actie === "proefronde" && typeof body?.adres === "string" && /^\d{4}-\d{2}-\d{2}$/.test(String(body?.sinds))) {
+      const pv = postvakken.find((p) => p.adres === body.adres);
+      if (!pv) return json({ error: "Onbekend postvak" }, 404);
+      const rijen: Record<string, unknown>[] = [];
+      let stand: Record<string, unknown> = {};
+      const droog: Deps = {
+        ...echteDeps(sb),
+        bestaat: (_org, sha) => Promise.resolve(rijen.some((r) => r.pdf_sha256 === sha)),
+        bewaarPdf: () => Promise.resolve(),
+        bewaarRij: (r) => { rijen.push(r); return Promise.resolve(); },
+        zetPostvak: (_adres, v) => { stand = { ...stand, ...v }; return Promise.resolve(); },
+      };
+      const eigen = new Set(postvakken.filter((p) => p.afzender_app).map((p) => p.adres.toLowerCase()));
+      const naUid = Number.isFinite(Number(body?.na_uid)) && body?.na_uid !== null && body?.na_uid !== undefined ? Number(body.na_uid) : null;
+      const uit = await haalPostvak(droog, { ...pv, laatste_uid: naUid, uidvalidity: null, gestart_op: String(body.sinds), fouten_op_rij: 0 }, eigen,
+        Date.now() + WERKTIJD_MS, { ...GRENZEN, mailsPerRonde: Math.min(12, Math.max(1, Number(body?.max) || 6)) });
+      return json({ droog: true, ...uit, tot_uid: stand.laatste_uid ?? null, rijen: rijen.map((r) => ({
+        soort: r.soort, reden: r.reden, leverancier: r.leverancier, factuurnummer: r.factuurnummer, datum: r.datum, vervaldatum: r.vervaldatum, bedrag: r.bedrag,
+        btw_21: r.btw_21, btw_9: r.btw_9, omschrijving: r.omschrijving, categorie: r.categorie, afzender: r.afzender, bijlage: r.bijlage,
+        // deno-lint-ignore no-explicit-any
+        twijfel: (r.uitgelezen as any)?.twijfel, tokens: (r.uitgelezen as any)?.bron,
+      })) });
     }
     if (body?.actie === "haal") {
       const tot = Date.now() + WERKTIJD_MS;
