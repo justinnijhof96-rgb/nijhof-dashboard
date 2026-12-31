@@ -740,7 +740,14 @@ function betalingenScherm(){
   }
   if(!rows.length)frag.append(h('section',{class:'sec'},h('p',{class:'leeg',style:'padding-top:4px'},alle.length?'Geen Tikkie-betalingen in deze periode.':(T.stand?'Nog geen Tikkie-betalingen.':'Tikkie is nog niet gekoppeld aan dit dashboard.'))));
 
-  const zb=Array.isArray(T.zonder_betaling)?T.zonder_betaling:[],open=Array.isArray(T.open)?T.open:[];
+  const zb=Array.isArray(T.zonder_betaling)?T.zonder_betaling:[],open=Array.isArray(T.open)?T.open:[],afg=Array.isArray(T.afgevinkt)?T.afgevinkt:[];
+  if(afg.length)frag.append(h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Automatisch afgevinkt bij debiteuren')),
+    h('div',{class:'rol'},h('table',{class:'tbl bonnen tk'},
+      h('thead',null,h('tr',null,h('th',{scope:'col'},'Betaald'),h('th',{scope:'col',class:'naam'},'Termijn'),h('th',{scope:'col'},'Bedrag'))),
+      h('tbody',null,afg.map(x=>h('tr',null,h('td',{class:'num nm'},x.d?kort(toD(x.d)):'–'),
+        h('td',{class:'naam'},x.fac||'–',h('span',{class:'bon-sub'},[x.label,x.via==='factuurnummer en bedrag'?'via kenmerk en bedrag':'Tikkie op de termijn'].filter(Boolean).join(' · '))),
+        h('td',{class:'num nm'},eur2(x.b))))))),
+    h('p',{class:'regel'},'Deze termijnen zijn vanzelf op betaald gezet, omdat de Tikkie-betaling precies bij de termijn hoorde. De laatste 20.')));
   if(zb.length)frag.append(h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Betaald volgens de administratie, geen Tikkie gevonden')),
     h('div',{class:'rol'},h('table',{class:'tbl bonnen tk'},
       h('thead',null,h('tr',null,h('th',{scope:'col'},'Datum'),h('th',{scope:'col',class:'naam'},'Termijn'),h('th',{scope:'col'},'Bedrag'))),
@@ -755,7 +762,7 @@ function betalingenScherm(){
   frag.append(h('p',{class:'regel',style:'margin:0'},
     (st&&st.sync?'Tikkie bijgewerkt op '+tijd(st.sync,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. ':'')+
     (st&&st.bundels==='geen toestemming'?'De verzamelbetalingen van Tikkie zelf zijn nog niet op te halen: de Tikkie-koppeling heeft daar geen toestemming voor. Tot die tijd staan de betalingen per dag bij elkaar. ':'')+
-    'Een Tikkie hoort bij een factuur als hij op de termijn is vastgelegd, of als het kenmerk het factuurnummer is en het bedrag bij één termijn past.'));
+    'Een Tikkie hoort bij een factuur als hij op de termijn is vastgelegd, of als het kenmerk het factuurnummer is en het bedrag bij een termijn past. Klopt het bedrag precies met een open termijn, dan wordt die bij de debiteuren vanzelf afgevinkt.'));
   return frag;
 }
 function voorraadScherm(lijn){
