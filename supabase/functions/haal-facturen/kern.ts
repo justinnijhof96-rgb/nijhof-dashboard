@@ -19,6 +19,12 @@ export type Deps = {
 };
 
 // ── Eén mail verwerken: pdf-bijlagen beoordelen en facturen opslaan ─────────────────────────────────────
+const MAANDEN_NL = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
+function datumVoluit(iso: string): string {   // 2027-01-01 → 1 januari 2027
+  const [j, m, dag] = iso.split("-").map(Number);
+  return `${dag} ${MAANDEN_NL[m - 1]} ${j}`;
+}
+
 export async function verwerkMail(d: Deps, pv: Postvak, raw: Uint8Array, eigen: Set<string>, g: Grenzen) {
   const tel = { facturen: 0, overig: 0, dubbel: 0, eigen: 0 };
   const mail = await leesMail(raw);
@@ -51,6 +57,13 @@ export async function verwerkMail(d: Deps, pv: Postvak, raw: Uint8Array, eigen: 
 export async function haalPostvak(d: Deps, pv: Postvak, eigen: Set<string>, tot: number, g: Grenzen) {
   const tijd = () => new Date(d.nu()).toISOString();
   const zet = (v: Record<string, unknown>) => d.zetPostvak(pv.adres, { laatste_run: tijd(), ...v });
+  // Startdatum in de toekomst (bijvoorbeeld 1 januari): tot die dag gebeurt er niets, ook geen inlog.
+  // Op de startdag zelf begint het ophalen bij de mail van die dag (zie "Eerste keer" hieronder).
+  if (pv.laatste_uid === null && pv.gestart_op && d.vandaag() < pv.gestart_op) {
+    const status = `Start op ${datumVoluit(pv.gestart_op)}`;
+    await zet({ status });
+    return { adres: pv.adres, ok: true, status, meer: false };
+  }
   const wachtwoord = d.wachtwoord(pv.geheim);
   if (!wachtwoord) { await zet({ status: "Wacht op wachtwoord" }); return { adres: pv.adres, ok: false, status: "Wacht op wachtwoord", meer: false }; }
 
