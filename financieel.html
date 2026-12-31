@@ -105,6 +105,11 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
 .seg.scope{display:flex;width:100%}
 .seg.scope button{flex:1;text-align:center;padding:10px 6px}
 .side-link[hidden]{display:none}
+.side-link .pijl{width:14px;height:14px;margin-left:8px;opacity:.55;transition:transform .2s ease}
+.side-link[aria-expanded="true"] .pijl{transform:rotate(180deg)}
+.sub{margin:0 10px 6px 30px;border-left:2px solid var(--bd)}
+.sub[hidden]{display:none}
+.sub .side-link{margin:2px 0 2px 6px;padding:9px 12px;font-size:13.5px}
 .side-foot{margin-top:auto;padding:10px 12px 10px 20px;border-top:1px solid var(--bd);font-size:11.5px;color:#94A3B8;display:flex;align-items:center;justify-content:space-between;gap:10px}
 #uitloggen{border:0;background:none;padding:8px;border-radius:8px;font-size:12.5px;font-weight:600;color:#475569;cursor:pointer}
 </style>
@@ -125,32 +130,27 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
     <img src="logo-horizontaal.png" alt="Nijhof Brothers" width="142" height="24">
     <button class="side-x" id="menu-dicht" type="button" aria-label="Menu sluiten">×</button>
   </div>
-  <div class="side-scope">
-    <div class="side-group">Sorteer menu</div>
-    <div class="seg scope" role="group" aria-label="Sorteer menu">
-      <button type="button" id="s-nieuw" aria-pressed="false">Nieuw</button>
-      <button type="button" id="s-tweedehands" aria-pressed="false">2ehands</button>
-      <button type="button" id="s-alles" aria-pressed="true">Alles</button>
-    </div>
-  </div>
   <div class="side-group">Financieel dashboard</div>
   <nav id="side-nav" aria-label="Pagina's">
-    <a class="side-link" href="#overzicht" id="nav-overzicht" data-lijn="algemeen" aria-current="page">
+    <a class="side-link" href="#overzicht" id="nav-overzicht" aria-current="page">
       <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="10" width="6" height="6" rx="1.5"/></svg>
       Overzicht
     </a>
-    <a class="side-link" href="#nieuw" id="nav-nieuw" data-lijn="nieuw">
+    <a class="side-link" href="#nieuw" id="nav-nieuw">
       <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5v13M2.5 9h13"/><circle cx="9" cy="9" r="7"/></svg>
       Nieuw <small>21% btw</small>
     </a>
-    <a class="side-link" href="#tweedehands" id="nav-tweedehands" data-lijn="tweedehands">
+    <a class="side-link" href="#tweedehands" id="nav-tweedehands" aria-expanded="false" aria-controls="sub-tweedehands">
       <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5A6 6 0 0 1 14.2 5.6M15 10.5A6 6 0 0 1 3.8 12.4"/><path d="M14.5 2.5v3.4h-3.4M3.5 15.5v-3.4h3.4"/></svg>
       Tweedehands <small>marge</small>
+      <svg class="pijl" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l4 4 4-4"/></svg>
     </a>
-    <a class="side-link" href="#voorraad" id="nav-voorraad" data-lijn="tweedehands">
-      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5 9 2.5l6.5 3v7L9 15.5l-6.5-3z"/><path d="M2.5 5.5 9 8.5l6.5-3M9 8.5v7"/></svg>
-      Voorraad <small>2ehands</small>
-    </a>
+    <div class="sub" id="sub-tweedehands" hidden>
+      <a class="side-link" href="#voorraad" id="nav-voorraad">
+        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5 9 2.5l6.5 3v7L9 15.5l-6.5-3z"/><path d="M2.5 5.5 9 8.5l6.5-3M9 8.5v7"/></svg>
+        Voorraad
+      </a>
+    </div>
   </nav>
   <div class="side-foot"><span>Startpunt 1 januari 2027</span><button type="button" id="uitloggen">Uitloggen</button></div>
 </aside>
@@ -421,7 +421,7 @@ function rekencontrole(){
 window.__nbCheck=rekencontrole;
 
 /* ---------- staat ---------- */
-const state={view:'overzicht',peil:vandaagNL(),periode:'week',menu:'alles'};
+const state={view:'overzicht',peil:vandaagNL(),periode:'week'};
 const PERIODEN=['week','maand','kwartaal','jaar'];
 function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad')?v:'overzicht';}
 
@@ -734,7 +734,6 @@ function begin(){
 function start(bewaard){
   if(bewaard&&typeof bewaard.peil==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(bewaard.peil))state.peil=bewaard.peil;
   if(bewaard&&PERIODEN.indexOf(bewaard.periode)>=0)state.periode=bewaard.periode;
-  if(bewaard&&['nieuw','tweedehands','alles'].indexOf(bewaard.menu)>=0)state.menu=bewaard.menu;
   for(const p of PERIODEN)document.getElementById('p-'+p).addEventListener('click',()=>{state.periode=p;state.peil=eindeOfVandaag(state.peil);render();});
   document.getElementById('peil-knop').addEventListener('click',e=>{const d=document.getElementById('peil-doos');d.hidden=!d.hidden;e.currentTarget.setAttribute('aria-expanded',String(!d.hidden));});
   state.view=viewUitHash();
@@ -745,18 +744,16 @@ function start(bewaard){
   document.getElementById('vandaag').addEventListener('click',()=>{state.peil=vandaagNL();render();});
   document.getElementById('ververs').addEventListener('click',()=>laad());
   const zij=document.getElementById('sidebar'),bdp=document.getElementById('backdrop'),hb=document.getElementById('hamburger');
-  const menu=open=>{zij.classList.toggle('open',open);bdp.classList.toggle('open',open);zij.inert=!open;hb.setAttribute('aria-expanded',String(open));if(open){const a=zij.querySelector('a[aria-current="page"]')||zij.querySelector('a');if(a)a.focus();}};
+  const ouder=document.getElementById('nav-tweedehands'),sub=document.getElementById('sub-tweedehands');
+  const klap=open=>{sub.hidden=!open;ouder.setAttribute('aria-expanded',String(open));};
+  const menu=open=>{zij.classList.toggle('open',open);bdp.classList.toggle('open',open);zij.inert=!open;hb.setAttribute('aria-expanded',String(open));if(open){klap(state.view==='tweedehands'||state.view==='voorraad');const a=zij.querySelector('a[aria-current="page"]')||zij.querySelector('a');if(a)a.focus();}};
   hb.addEventListener('click',()=>menu(!zij.classList.contains('open')));
   bdp.addEventListener('click',()=>menu(false));
-  document.getElementById('menu-dicht').addEventListener('click',()=>{menu(false);hb.focus();});
-  zij.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>menu(false)));
-  const sorteer=()=>{
-    for(const v of ['nieuw','tweedehands','alles'])document.getElementById('s-'+v).setAttribute('aria-pressed',String(state.menu===v));
-    zij.querySelectorAll('.side-link').forEach(a=>{const l=a.getAttribute('data-lijn');a.hidden=!(l==='algemeen'||state.menu==='alles'||l===state.menu);});
-  };
-  for(const v of ['nieuw','tweedehands','alles'])document.getElementById('s-'+v).addEventListener('click',()=>{state.menu=v;sorteer();});
-  sorteer();
   sluitMenu=()=>menu(false);
+  document.getElementById('menu-dicht').addEventListener('click',()=>{menu(false);hb.focus();});
+  /* Tweedehands: eerste tik opent de pagina en klapt de tabs eronder uit (menu blijft open), tweede tik sluit het menu. */
+  ouder.addEventListener('click',()=>{if(sub.hidden)klap(true);else menu(false);});
+  zij.querySelectorAll('a').forEach(a=>{if(a!==ouder)a.addEventListener('click',()=>menu(false));});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&zij.classList.contains('open')){menu(false);hb.focus();}});
   window.addEventListener('hashchange',()=>{state.view=viewUitHash();render();window.scrollTo(0,0);});
   let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>huidigeTekenaars.forEach(f=>f()),120);});
