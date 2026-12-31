@@ -63,20 +63,27 @@ h2{font-size:16px;color:var(--gr);margin-bottom:20px;font-weight:500}
 .fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--or);box-shadow:0 0 0 3px rgba(232,119,34,.15)}
 
 /* INKOOP: foto-rijen en hints bij uit foto's gelezen velden */
-.ink-foto-rij{display:flex;align-items:center;gap:12px;padding:10px 0}
-.ink-foto-rij + .ink-foto-rij{border-top:1px solid var(--bd)}
-.ink-foto-kies{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:none;padding:0;text-align:left;cursor:pointer;font:inherit;color:inherit}
-.ink-foto-thumb{flex:0 0 60px;width:60px;height:60px;border-radius:10px;background:#f3f4f6;border:1px solid var(--bd);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:22px;overflow:hidden}
-.ink-foto-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.ink-foto-txt{flex:1;min-width:0}
-.ink-foto-txt b{display:block;font-size:14px;color:var(--nav)}
-.ink-foto-txt span{display:block;font-size:12px;color:var(--gr);line-height:1.35;margin-top:2px}
-.ink-foto-knop{flex:0 0 auto;min-width:64px;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--bd);background:#fff;color:var(--nav);font-size:14px;font-weight:700;cursor:pointer}
+/* Inkoop staat op één scherm: compacter dan de andere schermen */
+#screen-inkoop .card{padding:14px;margin-bottom:10px}
+#screen-inkoop .fg{margin-bottom:10px}
+#screen-inkoop .fg label{margin-bottom:4px}
+#screen-inkoop .fg input,#screen-inkoop .fg select,#screen-inkoop .fg textarea{padding:11px 12px}
+.ink-rij2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ink-rij2 .fg{min-width:0}
+.ink-fotos{display:flex;gap:10px}
+.ink-foto{position:relative;flex:1;min-width:0;text-align:center}
+.ink-foto-tegel{width:100%;aspect-ratio:5/4;max-height:100px;border-radius:12px;border:1.5px dashed #cbd5e1;background:#f8fafc;font-size:24px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0;cursor:pointer;color:inherit}
+.ink-foto-tegel.vol{border:1px solid var(--bd)}
+.ink-foto-tegel img{width:100%;height:100%;object-fit:cover;display:block}
+.ink-foto-x{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:50%;border:2px solid #fff;background:#dc2626;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.ink-foto-x[hidden]{display:none}
+.ink-foto-naam{font-size:12px;font-weight:600;color:var(--nav);margin-top:5px}
 .ink-hint{font-size:12px;margin-top:5px;font-weight:600;min-height:0}
 .ink-hint:empty{display:none}
 .ink-hint.ok{color:#15803d}
 .ink-hint.let{color:#b45309}
 .ink-hint.leeg{color:var(--gr);font-weight:500}
+.ink-hint button{background:none;border:none;padding:0 0 0 2px;font:inherit;font-weight:700;color:#1d4ed8;text-decoration:underline;cursor:pointer}
 .ink-lees{padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.45;margin-bottom:12px}
 .ink-lees:empty{display:none}
 .ink-lees.bezig{background:#dbeafe;color:#1d4ed8}
@@ -309,17 +316,9 @@ h2{font-size:16px;color:var(--gr);margin-bottom:20px;font-weight:500}
     <button class="btn-icon" onclick="herstartInkoop()" title="Opnieuw">↻</button>
   </div>
 
-  <div class="steps">
-    <div class="step-dot" id="ink-dot-1"></div>
-    <div class="step-dot" id="ink-dot-2"></div>
-    <div class="step-dot" id="ink-dot-3"></div>
-  </div>
-
   <main>
-    <!-- INKOOP STAP 1: NAAM, BETALING, FOTO'S -->
+    <!-- INKOOP: ALLES OP ÉÉN SCHERM. Zelf: naam, cash/kaart, foto's. De rest leest de app uit de foto's; alles is aan te passen. -->
     <div class="view" id="ink-stap-1">
-      <h1>Wat heb je ingekocht?</h1>
-      <h2>Stap 1 van 3 — naam, betaling en foto's</h2>
       <div class="card">
         <div class="fg"><label class="r">Naam</label><input type="text" id="ink-naam" placeholder="Bijv. Chesterfield bank" oninput="updInkStap1()"></div>
         <div class="fg" style="margin-bottom:0">
@@ -332,49 +331,38 @@ h2{font-size:16px;color:var(--gr);margin-bottom:20px;font-weight:500}
       </div>
 
       <div class="card">
-        <div style="font-weight:700;font-size:14px;margin-bottom:4px">📷 Foto's</div>
-        <div style="font-size:12px;color:var(--gr);margin-bottom:6px;line-height:1.45">De app leest hieruit de inkoopprijs, de categorie en het adres. Die hoef je dan niet te typen.</div>
-        <div class="ink-foto-rij">
-          <input type="file" id="ink-foto-prod" accept="image/*" style="display:none" onchange="kiesInkFoto(event,'prod')">
-          <button type="button" class="ink-foto-kies" onclick="document.getElementById('ink-foto-prod').click()">
-            <span class="ink-foto-thumb" id="ink-foto-prod-preview">📸</span>
-            <span class="ink-foto-txt"><b>Productfoto</b><span>Het meubel zelf — voor categorie en stof</span></span>
-          </button>
-          <button type="button" class="ink-foto-knop" id="ink-foto-prod-knop" onclick="inkFotoKnop('prod')">Kies</button>
+        <div style="font-weight:700;font-size:14px;margin-bottom:12px">📷 Foto's</div>
+        <div class="ink-fotos">
+          <div class="ink-foto">
+            <input type="file" id="ink-foto-prod" accept="image/*" style="display:none" onchange="kiesInkFoto(event,'prod')" oncancel="inkKiezerDicht()">
+            <button type="button" class="ink-foto-tegel" id="ink-foto-prod-preview" onclick="inkOpenKiezer('prod')" title="Productfoto kiezen">📸</button>
+            <button type="button" class="ink-foto-x" id="ink-foto-prod-knop" onclick="wisInkFoto('prod')" title="Foto verwijderen" hidden>✕</button>
+            <div class="ink-foto-naam">Productfoto</div>
+          </div>
+          <div class="ink-foto">
+            <input type="file" id="ink-foto-bew1" accept="image/*" style="display:none" onchange="kiesInkFoto(event,'bew1')" oncancel="inkKiezerDicht()">
+            <button type="button" class="ink-foto-tegel" id="ink-foto-bew1-preview" onclick="inkOpenKiezer('bew1')" title="Bewijsfoto 1 kiezen">📎</button>
+            <button type="button" class="ink-foto-x" id="ink-foto-bew1-knop" onclick="wisInkFoto('bew1')" title="Foto verwijderen" hidden>✕</button>
+            <div class="ink-foto-naam">Bewijs 1</div>
+          </div>
+          <div class="ink-foto">
+            <input type="file" id="ink-foto-bew2" accept="image/*" style="display:none" onchange="kiesInkFoto(event,'bew2')" oncancel="inkKiezerDicht()">
+            <button type="button" class="ink-foto-tegel" id="ink-foto-bew2-preview" onclick="inkOpenKiezer('bew2')" title="Bewijsfoto 2 kiezen">📎</button>
+            <button type="button" class="ink-foto-x" id="ink-foto-bew2-knop" onclick="wisInkFoto('bew2')" title="Foto verwijderen" hidden>✕</button>
+            <div class="ink-foto-naam">Bewijs 2</div>
+          </div>
         </div>
-        <div class="ink-foto-rij">
-          <input type="file" id="ink-foto-bew1" accept="image/*" style="display:none" onchange="kiesInkFoto(event,'bew1')">
-          <button type="button" class="ink-foto-kies" onclick="document.getElementById('ink-foto-bew1').click()">
-            <span class="ink-foto-thumb" id="ink-foto-bew1-preview">📎</span>
-            <span class="ink-foto-txt"><b>Bewijsfoto 1</b><span>Advertentie, chat of betaalbewijs — voor prijs en adres</span></span>
-          </button>
-          <button type="button" class="ink-foto-knop" id="ink-foto-bew1-knop" onclick="inkFotoKnop('bew1')">Kies</button>
-        </div>
-        <div class="ink-foto-rij" style="padding-bottom:0">
-          <input type="file" id="ink-foto-bew2" accept="image/*" style="display:none" onchange="kiesInkFoto(event,'bew2')">
-          <button type="button" class="ink-foto-kies" onclick="document.getElementById('ink-foto-bew2').click()">
-            <span class="ink-foto-thumb" id="ink-foto-bew2-preview">📎</span>
-            <span class="ink-foto-txt"><b>Bewijsfoto 2</b><span>Optioneel, bijv. de chat met het ophaaladres</span></span>
-          </button>
-          <button type="button" class="ink-foto-knop" id="ink-foto-bew2-knop" onclick="inkFotoKnop('bew2')">Kies</button>
-        </div>
+        <div style="font-size:12px;color:var(--gr);margin-top:8px;line-height:1.4">Hieruit leest de app prijs, categorie, stof en adres. Bewijs = advertentie, chat of betaalbewijs.</div>
+        <div class="ink-lees" id="ink-lees-status" style="margin:10px 0 0"></div>
       </div>
 
       <div class="card">
-        <div class="fg"><label>Inkoopprijs (€)</label><input type="number" id="ink-prijs-1" inputmode="decimal" min="0" step="0.01" placeholder="optioneel — anders uit de foto's" oninput="inkPrijsStap1()"></div>
-        <div class="fg"><label>Verwachte verkoopprijs (€)</label><input type="number" id="ink-vvp" inputmode="decimal" min="0" step="0.01" placeholder="optioneel" oninput="updInkStap1()"></div>
-        <div class="fg" style="margin-bottom:0"><label>Notitie</label><textarea id="ink-not" rows="2" placeholder="optioneel" oninput="updInkStap1()"></textarea></div>
-      </div>
-    </div>
-
-    <!-- INKOOP STAP 2: CONTROLEREN WAT UIT DE FOTO'S IS GELEZEN -->
-    <div class="view" id="ink-stap-2">
-      <h1>Klopt dit?</h1>
-      <h2>Stap 2 van 3 — uit je foto's gelezen, pas aan waar nodig</h2>
-      <div class="ink-lees" id="ink-lees-status"></div>
-      <div class="card">
-        <div class="fg"><label class="r">Inkoopprijs (€)</label><input type="number" id="ink-prijs" inputmode="decimal" min="0" step="0.01" placeholder="0.00" oninput="inkZelf('prijs')"><div class="ink-hint" id="ink-hint-prijs"></div></div>
-        <div class="fg"><label class="r">Categorie</label>
+        <div class="ink-rij2">
+          <div class="fg" style="margin-bottom:0"><label class="r">Inkoopprijs (€)</label><input type="number" id="ink-prijs" inputmode="decimal" min="0" step="0.01" placeholder="0.00" oninput="inkZelf('prijs')"></div>
+          <div class="fg" style="margin-bottom:0"><label>Verwachte VP (€)</label><input type="number" id="ink-vvp" inputmode="decimal" min="0" step="0.01" placeholder="optioneel" oninput="updInkStap1()"></div>
+        </div>
+        <div class="ink-hint" id="ink-hint-prijs"></div>
+        <div class="fg" style="margin-top:10px"><label class="r">Categorie</label>
           <select id="ink-cat" onchange="inkZelf('categorie')">
             <option value="">— kies —</option>
             <option value="bank">Bank</option>
@@ -387,17 +375,15 @@ h2{font-size:16px;color:var(--gr);margin-bottom:20px;font-weight:500}
           </select>
           <div class="ink-hint" id="ink-hint-categorie"></div>
         </div>
-        <div class="fg"><label>Stof</label><input type="text" id="ink-stof" placeholder="Bijv. velvet, leer, ribstof" oninput="inkZelf('stof')"><div class="ink-hint" id="ink-hint-stof"></div></div>
+        <div class="ink-rij2">
+          <div class="fg"><label>Stof</label><input type="text" id="ink-stof" placeholder="velvet, leer…" oninput="inkZelf('stof')"><div class="ink-hint" id="ink-hint-stof"></div></div>
+          <div class="fg"><label class="r">Inkoopdatum</label><input type="date" id="ink-dat" oninput="updInkStap1()"></div>
+        </div>
         <div class="fg"><label>Adres (waar ingekocht)</label><input type="text" id="ink-loc" placeholder="Straat 12, Plaats" oninput="inkZelf('locatie')"><div class="ink-hint" id="ink-hint-locatie"></div></div>
-        <div class="fg" style="margin-bottom:0"><label class="r">Inkoopdatum</label><input type="date" id="ink-dat" oninput="updInkStap1()"></div>
+        <div class="fg" style="margin-bottom:0"><label>Notitie</label><textarea id="ink-not" rows="1" placeholder="optioneel" oninput="updInkStap1()"></textarea></div>
       </div>
-    </div>
 
-    <!-- INKOOP STAP 3: BEVESTIGEN -->
-    <div class="view" id="ink-stap-3">
-      <h1>Klaar om op te slaan</h1>
-      <h2>Stap 3 van 3 — controleer en bevestig</h2>
-      <div id="ink-overzicht"></div>
+      <div style="font-size:12px;color:var(--gr);line-height:1.45;padding:0 4px">Na opslaan: artikelnummer + inkoopbon-mail naar invoice@.</div>
       <div id="ink-status" style="margin-top:12px"></div>
     </div>
 
@@ -415,7 +401,7 @@ h2{font-size:16px;color:var(--gr);margin-bottom:20px;font-weight:500}
 
   <div class="bot">
     <button class="btn btn-back" id="ink-btn-prev" onclick="vorigeInkStap()" style="display:none">←</button>
-    <button class="btn btn-or" id="ink-btn-next" onclick="volgendeInkStap()" disabled>Volgende</button>
+    <button class="btn btn-or" id="ink-btn-next" onclick="volgendeInkStap()" disabled>✓ Inkoop opslaan</button>
   </div>
 </div>
 
@@ -782,26 +768,15 @@ function _herstelSchermOud(){
 }
 
 function toonInkStap(n){
-  STATE.inkStap=n;
-  for(let i=1;i<=3;i++){
-    const dot=$('ink-dot-'+i);
-    if(dot){
-      dot.classList.toggle('active',i===n);
-      dot.classList.toggle('done',i<n);
-    }
-  }
-  for(let i=1;i<=3;i++){
-    const v=$('ink-stap-'+i);
-    if(v)v.classList.toggle('show',i===n);
-  }
-  // Klaar-screen apart
+  // Inkoop is één scherm; de parameter bestaat nog voor bestaande aanroepen
+  STATE.inkStap=1;
+  $('ink-stap-1').classList.add('show');
   $('ink-stap-klaar').classList.remove('show');
-  // Prev/next knoppen — display van next ook herstellen: opslaanInkoop verbergt hem
-  $('ink-btn-prev').style.display=n>1?'block':'none';
+  // display van de opslaan-knop herstellen: opslaanInkoop verbergt hem op het klaar-scherm
+  $('ink-btn-prev').style.display='none';
   $('ink-btn-next').style.display='';
-  $('ink-btn-next').textContent=n===3?'✓ Inkoop opslaan':'Volgende';
   updInkStapBtn();
-  if(n===3)renderInkOverzicht();
+  window.scrollTo(0,0);document.body.scrollTop=0; // in deze app schuift de body
 }
 
 function toonStap(n){
@@ -1180,6 +1155,10 @@ const INKOOP = {
   zelf:{},
   // wat de laatste lezing als inkoopprijs gaf (om naast een zelf ingevuld bedrag te leggen)
   uitFoto:null,
+  // fotokiezer open / foto wordt nog verkleind: dan nog niet uitlezen
+  kiezerOpen:false, fotoBezig:0,
+  // opgeslagen: het formulier is klaar, late antwoorden tellen niet meer
+  opgeslagen:false,
   // bezig met opslaan
   bezig:false
 };
@@ -1193,10 +1172,11 @@ function resetInkoop(){
     foto_bew1:null,foto_bew1_dataUrl:null,
     foto_bew2:null,foto_bew2_dataUrl:null,
     fotoVersie:(INKOOP.fotoVersie||0)+1,gelezenVersie:-1,leesBezig:null,
-    zelf:{},uitFoto:null,
+    zelf:{},uitFoto:null,kiezerOpen:false,opgeslagen:false,
     bezig:false
   });
-  ['ink-naam','ink-cat','ink-stof','ink-loc','ink-prijs','ink-prijs-1','ink-vvp','ink-not'].forEach(id=>{
+  _inkPlanStop();
+  ['ink-naam','ink-cat','ink-stof','ink-loc','ink-prijs','ink-vvp','ink-not'].forEach(id=>{
     const e=$(id);if(e)e.value='';
   });
   // Vandaag volgens de klok van dit toestel (toISOString geeft vlak na middernacht nog gisteren)
@@ -1206,6 +1186,8 @@ function resetInkoop(){
   ['prod','bew1','bew2'].forEach(_renderInkFotoPreview);
   Object.keys(INK_FOTOVELDEN).forEach(v=>_inkHint(v));
   _inkLeesStatus();
+  const st=$('ink-status');if(st)st.innerHTML='';
+  updInkStap1(); // ook de datum van vandaag meenemen
 }
 // Contant of via de bank ingekocht. 'contant' laat de inkoop automatisch als
 // uitgave in het kasboek verschijnen (dat leest items met betaalmethode 'contant').
@@ -1247,56 +1229,70 @@ function updInkStap1(){
   updInkStapBtn();
 }
 
+// Opslaan-knop: zegt wat er nog ontbreekt. Stof, adres, verwachte prijs en notitie mogen leeg blijven.
 function updInkStapBtn(){
   const btn=$('ink-btn-next');
   if(!btn)return;
-  if(STATE.inkStap===1){
-    // Zelf invullen: naam en hoe er betaald is. Foto's zijn optioneel (zonder foto's vul je stap 2 zelf in).
-    btn.disabled=!(INKOOP.naam && INKOOP.betaalmethode);
-  } else if(STATE.inkStap===2){
-    // Uit de foto's gelezen of zelf ingevuld. Stof en adres mogen leeg blijven.
-    btn.disabled=!(INKOOP.categorie && INKOOP.prijs!==null && INKOOP.prijs>=0 && INKOOP.datum);
-  } else if(STATE.inkStap===3){
-    btn.disabled=INKOOP.bezig;
-  }
+  if(INKOOP.bezig){btn.disabled=true;btn.textContent='⏳ Opslaan…';btn.style.fontSize='';return;}
+  const mist=[];
+  if(!INKOOP.naam)mist.push('naam');
+  if(!INKOOP.betaalmethode)mist.push('cash of kaart');
+  if(!(INKOOP.prijs!==null&&INKOOP.prijs>=0))mist.push('inkoopprijs');
+  if(!INKOOP.categorie)mist.push('categorie');
+  if(!INKOOP.datum)mist.push('datum');
+  btn.disabled=mist.length>0;
+  // Ontbreekt alleen nog wat de foto's gaan geven, en wordt er (zo) gelezen? Zeg dat dan.
+  const leest=(INKOOP.leesBezig!==null||(_inkPlanTimer&&!_inkPlanRust))&&mist.length&&mist.every(m=>m==='inkoopprijs'||m==='categorie');
+  btn.textContent=leest?'⏳ Foto\'s lezen…':(mist.length?'Nog invullen: '+mist.join(', '):'✓ Inkoop opslaan');
+  btn.style.fontSize=(mist.length&&!leest)?'14px':'';
+}
+
+// Fotokiezer openen via de tegel. Zolang de kiezer open is wordt er niet uitgelezen.
+function inkOpenKiezer(welke){
+  _inkPlanStop();
+  INKOOP.kiezerOpen=true;
+  $('ink-foto-'+welke).click();
+}
+function inkKiezerDicht(){
+  INKOOP.kiezerOpen=false;
+  _inkPlanLees();
 }
 
 async function kiesInkFoto(evt,welke){
   const file=evt.target.files[0];evt.target.value='';
-  if(!file)return;
-  if(!file.type.startsWith('image/')){toast('Alleen afbeeldingen','#dc2626');return;}
+  INKOOP.kiezerOpen=false;
+  if(!file){_inkPlanLees();return;}
+  if(!file.type.startsWith('image/')){toast('Alleen afbeeldingen','#dc2626');_inkPlanLees();return;}
+  INKOOP.fotoBezig++;
   try{
     const blob=await _compressInkFoto(file);
     const dataUrl=await _blobNaarDataUrl(blob);
     if(welke==='prod'){INKOOP.foto_prod=blob;INKOOP.foto_prod_dataUrl=dataUrl;}
     else if(welke==='bew1'){INKOOP.foto_bew1=blob;INKOOP.foto_bew1_dataUrl=dataUrl;}
     else if(welke==='bew2'){INKOOP.foto_bew2=blob;INKOOP.foto_bew2_dataUrl=dataUrl;}
-    INKOOP.fotoVersie++; // foto's gewijzigd → bij 'Volgende' opnieuw uitlezen
+    INKOOP.fotoVersie++; // foto's gewijzigd → opnieuw uitlezen
     INKOOP.uitFoto=null;
     _renderInkFotoPreview(welke);
   }catch(e){
     toast('Foto verwerken mislukt: '+e.message,'#dc2626');
+  }finally{
+    INKOOP.fotoBezig--;
+    _inkPlanLees();
   }
 }
 
 function _renderInkFotoPreview(welke){
-  const map={prod:{el:'ink-foto-prod-preview',dataUrl:INKOOP.foto_prod_dataUrl,leeg:'📸'},
-             bew1:{el:'ink-foto-bew1-preview',dataUrl:INKOOP.foto_bew1_dataUrl,leeg:'📎'},
-             bew2:{el:'ink-foto-bew2-preview',dataUrl:INKOOP.foto_bew2_dataUrl,leeg:'📎'}};
+  const map={prod:{dataUrl:INKOOP.foto_prod_dataUrl,leeg:'📸'},
+             bew1:{dataUrl:INKOOP.foto_bew1_dataUrl,leeg:'📎'},
+             bew2:{dataUrl:INKOOP.foto_bew2_dataUrl,leeg:'📎'}};
   const m=map[welke];if(!m)return;
-  const el=$(m.el);if(!el)return;
+  const el=$('ink-foto-'+welke+'-preview');if(!el)return;
   // dataUrl komt uit onze eigen canvas-compressie (data:image/jpeg;base64,...)
   if(m.dataUrl)el.innerHTML=`<img src="${m.dataUrl}" alt="">`;
   else el.textContent=m.leeg;
+  el.classList.toggle('vol',!!m.dataUrl);
   const knop=$('ink-foto-'+welke+'-knop');
-  if(knop){knop.textContent=m.dataUrl?'✕':'Kies';knop.title=m.dataUrl?'Foto verwijderen':'Foto kiezen';}
-}
-
-// Knop rechts in een foto-rij: zonder foto kiezen, met foto verwijderen (wijzigen = op de foto tikken)
-function inkFotoKnop(welke){
-  const heeft=welke==='prod'?INKOOP.foto_prod:welke==='bew1'?INKOOP.foto_bew1:INKOOP.foto_bew2;
-  if(heeft)wisInkFoto(welke);
-  else $('ink-foto-'+welke).click();
+  if(knop)knop.hidden=!m.dataUrl; // ✕ alleen als er een foto staat; wijzigen = op de foto tikken
 }
 
 function wisInkFoto(welke){
@@ -1306,6 +1302,7 @@ function wisInkFoto(welke){
   INKOOP.fotoVersie++;
   INKOOP.uitFoto=null;
   _renderInkFotoPreview(welke);
+  _inkPlanLees();
 }
 
 async function _compressInkFoto(file,maxDim=1200,kwaliteit=0.85){
@@ -1337,24 +1334,45 @@ function _blobNaarBase64(blob){
   return _blobNaarDataUrl(blob).then(u=>u.split(',')[1]);
 }
 
-function vorigeInkStap(){
-  if(STATE.inkStap>1)toonInkStap(STATE.inkStap-1);
-}
+function vorigeInkStap(){ /* inkoop is één scherm: geen vorige stap meer */ }
 
 async function volgendeInkStap(){
-  if(STATE.inkStap===3){
-    await opslaanInkoop();
-    return;
-  }
-  const van=STATE.inkStap;
-  toonInkStap(van+1);
-  // Niet wachten op het uitlezen: de velden vullen zich zodra het antwoord er is
-  if(van===1)_leesInkoopFotos();
+  await opslaanInkoop();
 }
 
 // ── FOTO'S UITLEZEN (inkoopprijs, categorie, stof, adres) ─────────
-// Edge function 'lees-inkoopfoto'. Kosten laag houden: één aanroep per inkoop, alleen als er foto's
-// zijn én ze sinds de vorige keer zijn gewijzigd; na een fout niet vanzelf opnieuw.
+// Edge function 'lees-inkoopfoto'. Kosten laag houden: de app leest vanzelf zodra de foto's compleet lijken
+// (productfoto + bewijs → na 1,5 s; maar één soort foto → pas na 8 s zonder dat je iets doet), alleen als de
+// foto's sinds de vorige keer zijn gewijzigd, en na een fout niet vanzelf opnieuw. Zo blijft het bijna altijd bij één aanroep.
+let INK_WACHT_SAMEN=1500, INK_WACHT_RUST=8000;
+let _inkPlanTimer=null,_inkPlanRust=false;
+function _inkPlanStop(){ if(_inkPlanTimer){clearTimeout(_inkPlanTimer);_inkPlanTimer=null;} }
+function _inkPlanAf(){ _inkPlanTimer=null; _leesInkoopFotos(); }
+function _inkPlanLees(nu){
+  _inkPlanStop();
+  const prod=!!INKOOP.foto_prod,bew=!!(INKOOP.foto_bew1||INKOOP.foto_bew2);
+  if(!prod&&!bew){_leesInkoopFotos();updInkStapBtn();return;} // geen foto's (meer): melding en hints opruimen, geen aanroep
+  const v=INKOOP.fotoVersie;
+  if(INKOOP.gelezenVersie===v||INKOOP.leesBezig===v||INKOOP.bezig||INKOOP.opgeslagen)return;
+  if(INKOOP.kiezerOpen||INKOOP.fotoBezig>0)return;            // nog bezig met foto's kiezen
+  if(nu===true){_leesInkoopFotos();return;}
+  _inkPlanRust=!(prod&&bew);
+  if(prod&&bew)_inkLeesStatus('bezig','⏳ Foto\'s lezen…');
+  else _inkLeesStatus('leeg',(prod?'Voeg nog een bewijsfoto toe voor prijs en adres':'Voeg nog de productfoto toe voor categorie en stof')+', of <button type="button" onclick="_inkPlanLees(true)">lees nu</button>.');
+  _inkPlanTimer=setTimeout(_inkPlanAf,_inkPlanRust?INK_WACHT_RUST:INK_WACHT_SAMEN);
+  updInkStapBtn();
+}
+// Met maar één soort foto wacht de app tot je even niets doet: typen of tikken stelt het lezen uit.
+['input','pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,e=>{
+  if(_inkPlanTimer&&_inkPlanRust&&e.target&&e.target.closest&&e.target.closest('#screen-inkoop')){
+    clearTimeout(_inkPlanTimer);
+    _inkPlanTimer=setTimeout(_inkPlanAf,INK_WACHT_RUST);
+  }
+},true));
+// Vangnet als de kiezer zonder foto wordt gesloten en de browser dat niet meldt
+window.addEventListener('focus',()=>setTimeout(()=>{
+  if(INKOOP.kiezerOpen&&!INKOOP.fotoBezig){INKOOP.kiezerOpen=false;_inkPlanLees();}
+},1500));
 function _inkHint(veld,soort,tekst){
   const e=$('ink-hint-'+veld);if(!e)return;
   e.className='ink-hint'+(soort?' '+soort:'');
@@ -1370,37 +1388,30 @@ function inkZelf(veld){
   INKOOP.zelf[veld]=true;
   _inkHint(veld);
   if(veld==='prijs'){
-    // Zelfde bedrag als het optionele veld in stap 1. Leeggemaakt = niet (meer) zelf ingevuld.
-    const v=$('ink-prijs').value;
-    INKOOP.zelf.prijs=v!=='';
-    $('ink-prijs-1').value=v;
+    INKOOP.zelf.prijs=$('ink-prijs').value!==''; // leeggemaakt = niet (meer) zelf ingevuld
     _inkPrijsHint();
   }
   updInkStap1();
 }
-// Inkoopprijs alvast zelf invullen in stap 1 (optioneel). Dat bedrag gaat voor op wat de foto's geven;
-// maak je het veld weer leeg, dan geldt het bedrag uit de foto's.
-function inkPrijsStap1(){
-  const v=$('ink-prijs-1').value;
-  INKOOP.zelf.prijs=v!=='';
-  if(v!==''){
-    $('ink-prijs').value=v;
-    _inkPrijsHint();
-  }else{
-    const f=INKOOP.uitFoto;
-    $('ink-prijs').value=(f&&f.prijs)||'';
-    if(f&&f.prijs)_inkHint('prijs',f.twijfel?'let':'ok',f.twijfel?'⚠️ uit foto, niet zeker — controleer':'✓ uit foto gelezen');
-    else _inkHint('prijs');
-  }
-  updInkStap1();
-}
-// Zelf ingevuld bedrag naast het bedrag van de foto's leggen: gelijk of afwijkend. Het eigen bedrag blijft staan.
+// Eigen bedrag naast het bedrag van de foto's leggen: gelijk, afwijkend, of (veld leeg) alleen wat de foto zegt.
+// Het eigen bedrag blijft staan; met 'overnemen' zet je het bedrag van de foto erin.
 function _inkPrijsHint(){
-  if(!INKOOP.zelf.prijs)return;
-  const foto=INKOOP.uitFoto&&INKOOP.uitFoto.prijs,eigen=$('ink-prijs').value;
-  if(!foto||eigen===''){_inkHint('prijs');return;}
-  if(Number(eigen)===Number(foto))_inkHint('prijs','ok','✓ komt overeen met de foto');
-  else _inkHint('prijs','let','Op de foto staat € '+String(foto).replace('.',',')+' — jouw bedrag blijft staan');
+  const e=$('ink-hint-prijs');if(!e)return;
+  const f=INKOOP.uitFoto,foto=f&&f.prijs,eigen=$('ink-prijs').value;
+  if(!foto){ if(INKOOP.zelf.prijs)_inkHint('prijs'); return; }
+  if(!INKOOP.zelf.prijs&&eigen!=='')return; // het bedrag uit de foto staat er al, met zijn eigen hint
+  if(eigen!==''&&Number(eigen)===Number(foto)){_inkHint('prijs','ok','✓ komt overeen met de foto');return;}
+  const bedrag='€ '+String(foto).replace('.',',');
+  e.className='ink-hint '+(eigen===''?'leeg':'let');
+  e.innerHTML=(eigen===''?'Op de foto staat '+bedrag+'.':'Op de foto staat '+bedrag+' — jouw bedrag blijft staan.')
+    +' <button type="button" onclick="inkNeemFotoPrijs()">overnemen</button>';
+}
+function inkNeemFotoPrijs(){
+  const f=INKOOP.uitFoto;if(!f||!f.prijs)return;
+  $('ink-prijs').value=f.prijs;
+  INKOOP.zelf.prijs=false;
+  _inkHint('prijs',f.twijfel?'let':'ok',f.twijfel?'⚠️ niet zeker — controleer':'✓ uit foto gelezen');
+  updInkStap1();
 }
 function inkLeesOpnieuw(){
   INKOOP.gelezenVersie=-1;
@@ -1408,17 +1419,21 @@ function inkLeesOpnieuw(){
 }
 
 async function _leesInkoopFotos(){
+  _inkPlanStop();
   const versie=INKOOP.fotoVersie;
   if(!INKOOP.foto_prod && !INKOOP.foto_bew1 && !INKOOP.foto_bew2){
+    // Geen foto's (meer): niets te lezen. Wat er al in de velden staat blijft staan.
     INKOOP.gelezenVersie=versie;
     INKOOP.uitFoto=null;
     Object.keys(INK_FOTOVELDEN).forEach(v=>_inkHint(v));
-    _inkLeesStatus('leeg','Geen foto\'s gekozen. Vul de gegevens zelf in, of ga terug en voeg foto\'s toe.');
+    _inkLeesStatus();
     return;
   }
   if(INKOOP.gelezenVersie===versie || INKOOP.leesBezig===versie)return; // zelfde foto's: niet nog eens lezen
+  if(INKOOP.bezig||INKOOP.opgeslagen)return;                             // er wordt al opgeslagen
   INKOOP.leesBezig=versie;
   _inkLeesStatus('bezig','⏳ Foto\'s lezen… Je kunt intussen al zelf invullen.');
+  updInkStapBtn();
   Object.keys(INK_FOTOVELDEN).forEach(v=>{ if(!INKOOP.zelf[v])_inkHint(v,'leeg','wordt gelezen…'); });
   try{
     const fotos=[];
@@ -1456,11 +1471,13 @@ async function _leesInkoopFotos(){
     _inkLeesStatus('fout','Foto\'s lezen lukte nu niet. Vul de gegevens zelf in of <button type="button" onclick="inkLeesOpnieuw()">probeer opnieuw</button>.');
   }finally{
     if(INKOOP.leesBezig===versie)INKOOP.leesBezig=null;
+    updInkStapBtn();
   }
 }
 
 // Antwoord van het uitlezen in de velden zetten. Wat de inkoper zelf typte blijft staan.
 function _vulInkoopUitFotos(uit){
+  if(INKOOP.bezig||INKOOP.opgeslagen)return; // tijdens of na opslaan niets meer in de velden zetten
   const twijfel=Array.isArray(uit.twijfel)?uit.twijfel:[];
   const NAAM={prijs:'inkoopprijs',categorie:'categorie',stof:'stof',locatie:'adres'};
   const waarden={
@@ -1479,57 +1496,28 @@ function _vulInkoopUitFotos(uit){
     if(!gezet)el.value='';
     if(gezet){
       gevonden.push(NAAM[veld]);
-      if(twijfel.includes(NAAM[veld]))_inkHint(veld,'let','⚠️ uit foto, niet zeker — controleer');
+      if(twijfel.includes(NAAM[veld]))_inkHint(veld,'let','⚠️ niet zeker — controleer');
       else _inkHint(veld,'ok','✓ uit foto gelezen');
     }else{
       niet.push(NAAM[veld]);
-      _inkHint(veld,'leeg',(veld==='stof'||veld==='locatie')?'niet op de foto\'s gevonden — mag leeg blijven':'niet op de foto\'s gevonden — vul zelf in');
+      _inkHint(veld,'leeg',(veld==='stof'||veld==='locatie')?'niet gevonden — mag leeg':'niet gevonden — vul zelf in');
     }
   });
-  let tekst=gevonden.length?'✓ Uit je foto\'s gelezen: '+gevonden.join(', ')+'.':'Op deze foto\'s was niets bruikbaars te lezen.';
+  let tekst=gevonden.length?'✓ Gelezen: '+gevonden.join(', ')+'.':'Op deze foto\'s was niets bruikbaars te lezen.';
   if(niet.length&&gevonden.length)tekst+=' Niet gevonden: '+niet.join(', ')+'.';
   if(zelfGelaten)tekst+=' Wat je zelf al had ingevuld is niet gewijzigd.';
   _inkLeesStatus(gevonden.length?'ok':'leeg',_esc(tekst));
   _inkPrijsHint();
   updInkStap1();
-  if(STATE.inkStap===3)renderInkOverzicht();
-}
-
-function renderInkOverzicht(){
-  const el=$('ink-overzicht');
-  if(!el)return;
-  const fmtEur=v=>'€'+Number(v||0).toFixed(2).replace('.',',');
-  const fmtDt=d=>{if(!d)return'—';const dt=new Date(d);return `${String(dt.getDate()).padStart(2,'0')}-${String(dt.getMonth()+1).padStart(2,'0')}-${dt.getFullYear()}`;};
-  el.innerHTML=`
-    <div class="card">
-      <div style="font-weight:700;margin-bottom:10px">📦 Inkoop overzicht</div>
-      <table style="width:100%;font-size:14px">
-        <tr><td style="color:var(--gr);padding:4px 0;width:130px">Naam</td><td style="font-weight:600">${_esc(INKOOP.naam)}</td></tr>
-        <tr><td style="color:var(--gr);padding:4px 0">Categorie</td><td>${_esc(INKOOP.categorie)}</td></tr>
-        ${INKOOP.stof?`<tr><td style="color:var(--gr);padding:4px 0">Stof</td><td>${_esc(INKOOP.stof)}</td></tr>`:''}
-        ${INKOOP.locatie?`<tr><td style="color:var(--gr);padding:4px 0;vertical-align:top">Adres</td><td>${_esc(INKOOP.locatie)}</td></tr>`:''}
-        <tr><td style="color:var(--gr);padding:4px 0">Inkoopprijs</td><td style="font-weight:700;color:var(--or)">${fmtEur(INKOOP.prijs)}</td></tr>
-        <tr><td style="color:var(--gr);padding:4px 0">Betaald met</td><td>${INKOOP.betaalmethode==='contant'?'Cash':'Kaart'}</td></tr>
-        ${INKOOP.vvp>0?`<tr><td style="color:var(--gr);padding:4px 0">Verwachte VP</td><td>${fmtEur(INKOOP.vvp)}</td></tr>`:''}
-        <tr><td style="color:var(--gr);padding:4px 0">Datum</td><td>${fmtDt(INKOOP.datum)}</td></tr>
-        ${INKOOP.notitie?`<tr><td style="color:var(--gr);padding:4px 0;vertical-align:top">Notitie</td><td style="white-space:pre-wrap">${_esc(INKOOP.notitie)}</td></tr>`:''}
-      </table>
-      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;font-size:12px">
-        ${INKOOP.foto_prod?'<span style="background:#dcfce7;color:#15803d;padding:4px 10px;border-radius:12px;font-weight:600">📸 Productfoto</span>':''}
-        ${INKOOP.foto_bew1?'<span style="background:#dbeafe;color:#1d4ed8;padding:4px 10px;border-radius:12px;font-weight:600">📎 Bewijs 1</span>':''}
-        ${INKOOP.foto_bew2?'<span style="background:#dbeafe;color:#1d4ed8;padding:4px 10px;border-radius:12px;font-weight:600">📎 Bewijs 2</span>':''}
-        ${!INKOOP.foto_prod&&!INKOOP.foto_bew1&&!INKOOP.foto_bew2?'<span style="color:var(--gr)">Geen foto\'s toegevoegd</span>':''}
-      </div>
-      <div style="margin-top:14px;padding:10px;background:#fff7ed;border-radius:8px;font-size:12px;color:#9a3412">
-        ℹ️ Na opslaan krijgt het item een artikelnummer (NB-XXXX) en inkoopbonnummer (NBI-XXXX). Een mail met inkoopbon-PDF${INKOOP.foto_bew1||INKOOP.foto_bew2?' + bewijsfoto\'s':''} gaat naar invoice@.
-      </div>
-    </div>`;
 }
 
 function _esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 async function opslaanInkoop(){
   if(INKOOP.bezig)return;
+  updInkStap1(); // laatste stand van alle velden
+  if($('ink-btn-next').disabled)return;
+  _inkPlanStop(); // er wordt opgeslagen: niet meer uitlezen
   INKOOP.bezig=true;
   updInkStapBtn();
   const status=$('ink-status');
@@ -1654,17 +1642,19 @@ async function opslaanInkoop(){
       <div style="margin-top:10px;font-size:12px;color:var(--gr)">Mail met inkoopbon-PDF is verstuurd naar invoice@nijhofbrothers.nl</div>
     `;
     $('ink-stap-1').classList.remove('show');
-    $('ink-stap-2').classList.remove('show');
-    $('ink-stap-3').classList.remove('show');
     $('ink-stap-klaar').classList.add('show');
     $('ink-btn-prev').style.display='none';
     $('ink-btn-next').style.display='none';
+    status.innerHTML='';
+    INKOOP.opgeslagen=true;
     INKOOP.bezig=false;
+    window.scrollTo(0,0);document.body.scrollTop=0; // in deze app schuift de body
   }catch(e){
     console.error('Inkoop opslaan fout:',e);
     status.innerHTML=`<div style="background:#fee2e2;color:#b91c1c;padding:10px;border-radius:8px;font-size:13px">⚠️ Fout: ${_esc(e.message)}</div>`;
     INKOOP.bezig=false;
     updInkStapBtn();
+    try{status.scrollIntoView({block:'center'});}catch(_e){}
   }
 }
 
