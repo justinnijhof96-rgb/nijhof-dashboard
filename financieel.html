@@ -574,7 +574,7 @@ function rekencontrole(){
 window.__nbCheck=rekencontrole;
 
 /* ---------- staat ---------- */
-const state={view:'overzicht',peil:vandaagNL(),periode:'week',tkGroep:'dag',af:{maand:null,data:null,afdruk:'',staat:'laden',bezig:null,melding:null,vraag:null,emailOpen:false,email:''},doc:{jaar:null,data:{},lijn:'beide',dicht:{},soort:'alles',zoek:'',toon:100,eerste:null,gekozen:false},bk:{open:null,paneel:null,melding:null,alles:true,toel:'',altijd:false,bezig:null,groepen:{}}};
+const state={view:'overzicht',peil:vandaagNL(),periode:'week',tkGroep:'dag',af:{maand:null,data:null,afdruk:'',staat:'laden',bezig:null,melding:null,vraag:null,emailOpen:false,email:''},doc:{jaar:null,data:{},lijn:'beide',open:{},soort:'alles',zoek:'',toon:100,eerste:null,gekozen:false},bk:{open:null,paneel:null,melding:null,alles:true,toel:'',altijd:false,bezig:null,groepen:{}}};
 const PERIODEN=['dag','week','maand','kwartaal','jaar'];
 function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad'||v==='voorraad-nieuw'||v==='administratie'||v==='betalingen'||v==='boekhouding'||v==='documenten'||v==='afsluiten')?v:'overzicht';}
 
@@ -1600,10 +1600,10 @@ function documentenScherm(){
         h('td',null,knop));};
     const rijen=[];let over=D.toon,rest=0;
     for(const m of Object.keys(perMaand).sort().reverse()){
-      const lijstM=perMaand[m],dicht=!!D.dicht[D.jaar+'|'+m];
+      const lijstM=perMaand[m],sl=D.jaar+'|'+m,dicht=D.open[sl]===undefined?!woorden.length:!D.open[sl]; /* standaard ingeklapt; bij zoeken klappen de maanden met treffers open */
       if(over<=0&&!dicht){rest+=lijstM.length;continue;}
       rijen.push(h('tr',{class:'doc-mnd'},h('th',{colspan:'4',scope:'colgroup'},
-        h('button',{type:'button','aria-expanded':String(!dicht),onclick:()=>{D.dicht[D.jaar+'|'+m]=!dicht;vul();}},
+        h('button',{type:'button','aria-expanded':String(!dicht),onclick:()=>{D.open[sl]=dicht;vul();}},
           h('span',{class:'pijl','aria-hidden':'true'},dicht?'▸':'▾'),maandNaam(m),h('span',{class:'num'},lijstM.length+(lijstM.length===1?' document':' documenten'))))));
       if(dicht)continue;
       const deel=lijstM.slice(0,over);over-=deel.length;rest+=lijstM.length-deel.length;
@@ -1614,7 +1614,7 @@ function documentenScherm(){
       h('tbody',null,rijen))));
     if(rest>0)lijst.append(h('button',{type:'button',class:'btn-wt doc-meer',onclick:()=>{D.toon+=200;vul();}},'Toon meer ('+rest+')'));
   };
-  zoek.addEventListener('input',()=>{D.zoek=zoek.value;D.toon=100;vul();});
+  zoek.addEventListener('input',()=>{D.zoek=zoek.value;D.toon=100;D.open={};vul();});
   vul();
   frag.append(h('section',{class:'sec'},
     h('div',{class:'sec-h'},h('h2',{class:'ct'},'Documenten'),stand),
