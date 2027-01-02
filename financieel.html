@@ -416,7 +416,8 @@ details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px
 /* Maand afsluiten */
 .afs-kop{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
 .afs-kop .pt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.afs-maanden{display:flex;gap:6px;flex-wrap:wrap;margin-top:-6px}
+.afs-maanden{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin-top:-6px;padding-bottom:4px;scrollbar-width:thin}
+.afs-mnd{flex:none}
 .afs-mnd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bd);background:var(--wd);border-radius:20px;padding:6px 11px;min-height:32px;font:600 12px var(--f-body);color:#475569;cursor:pointer}
 .afs-mnd i{width:8px;height:8px;border-radius:50%;background:var(--stil);flex:none}
 .afs-mnd.vast i{background:var(--or)}.afs-mnd.weg i{background:#10B981}
@@ -480,7 +481,7 @@ details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px
 
 </div>
 
-<script src="maandafsluiting.js?v=2"></script>
+<script src="maandafsluiting.js?v=3"></script>
 <script>
 (function(){
 'use strict';
@@ -1482,7 +1483,7 @@ function afsluitenScherm(){
   const chip=!c?null:c.status==='verstuurd'?h('span',{class:'chip chip-gn'},'Verstuurd'):c.status==='vastgesteld'?h('span',{class:'chip chip-or'},'Vastgesteld'):c.loopt?h('span',{class:'chip chip-gy'},'Loopt nog'):h('span',{class:'chip chip-gy'},'Open');
   frag.append(h('div',{class:'afs-kop'},h('p',{class:'pt'},afHoofd(afNaam(A.maand)),chip),
     h('div',{class:'pt-knoppen'},pijlKnop(-1,A.maand<=eerste),pijlKnop(1,A.maand>=huidige))));
-  const rij=[];for(let i=5;i>=0;i--){const m=afSchuif(huidige,-i);if(m<eerste)continue;const st=standVan(m);
+  const rij=[];for(let i=11;i>=0;i--){const m=afSchuif(huidige,-i);if(m<eerste)continue;const st=standVan(m);
     rij.push(h('button',{type:'button',class:'afs-mnd'+(st==='verstuurd'?' weg':st==='vastgesteld'?' vast':''),'aria-pressed':String(m===A.maand),disabled:!!A.bezig,
       'aria-label':afNaam(m)+', '+(st==='verstuurd'?'verstuurd':st==='vastgesteld'?'vastgesteld':'open'),onclick:()=>kies(m)},h('i',{'aria-hidden':'true'}),MND[Number(m.slice(5,7))-1]+(m.slice(0,4)!==huidige.slice(0,4)?" '"+m.slice(2,4):'')));}
   if(rij.length>1)frag.append(h('div',{class:'afs-maanden',role:'group','aria-label':'Maand kiezen'},rij));
@@ -1572,6 +1573,7 @@ function afsluitenScherm(){
       regel('Inkoopbonnen meubels','Inkoopbon met de foto van het inkoopbewijs',String(I.length),stand(I.filter(i=>i.b1||i.b2).length,I.length)),
       regel('Verkoopfacturen','De factuur die de klant kreeg',String(echt.length),stand(echt.filter(v=>v.fpdf||(v.gf&&v.gf.length)).length,echt.length)),
       regel('Margebladen','Per verkocht tweedehands meubel: inkoop, verkoop en btw over de marge',String(marge.length),stand(marge.filter(v=>v.item&&(v.item.b1||v.item.b2)).length,marge.length)),
+      (()=>{const cs=[];for(const v of V)for(const c of v.ct||[])cs.push(c);return cs.length?regel('Contracten','Het contract bij een verkoop in termijnen',String(cs.length),stand(cs.filter(c=>c.pdf).length,cs.length)):null;})(),
       regel('Bank','De bankregels met het stuk waar ze bij horen',String(bankN),bankN?(T.bank.open?h('span',{class:'chip chip-or'},T.bank.open+' nog doen'):h('span',{class:'chip chip-gn'},'Compleet')):h('span',{class:'chip chip-or'},'Geen bestand')))))));
 
   /* aandachtspunten */
@@ -1584,7 +1586,7 @@ function afsluitenScherm(){
       x.regels.length?h('details',null,h('summary',null,'Toon regels'),h('div',{class:'rol'},h('table',{class:'tbl'},h('tbody',null,x.regels.map(r=>h('tr',null,h('td',{class:'naam'},r.t),h('td',{class:'num nm'},r.d?kort(toD(r.d)):''),h('td',{class:'num nm'},r.b==null?'':eur2(r.b)))))))):null);};
   frag.append(h('section',{class:'sectie',style:'margin-top:0'},h('h2',null,'Nog oplossen'),
     toon.length?h('div',{class:'controles'},toon.map(kaartCtl)):h('div',{class:'schoon',style:'margin-bottom:0'},h('span',{class:'chip chip-gn'},'Compleet'),'Er ontbreekt niets in '+naam+'.')));
-  frag.append(h('p',{class:'regel',style:'margin:0'},'De boekhouder krijgt een mail met een link naar één ZIP-bestand: een overzicht (PDF), een Excel met alle regels en de stukken zelf in mappen. Verkopen tellen mee op de verkoopdatum, kosten op de datum van de bon of factuur.'));
+  frag.append(h('p',{class:'regel',style:'margin:0'},'De boekhouder krijgt een mail met een link naar één ZIP-bestand: een overzicht (PDF), een Excel met alle regels en de stukken zelf in mappen (bonnen, inkoopbonnen, verkoopfacturen, margebladen en contracten). Verkopen tellen mee op de verkoopdatum, kosten op de datum van de bon of factuur.'));
   return frag;
 }
 async function doeLogin(ev){

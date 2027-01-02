@@ -79,11 +79,11 @@ function controle(d,ctx){
 function veilig(s,max){
   return String(s==null?'':s).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'').slice(0,max||70).trim();
 }
-const MAP={kosten:'1 Kostenbonnen en facturen',inkoop:'2 Inkoopbonnen meubels',verkoop:'3 Verkoopfacturen',marge:'4 Margebladen'};
+const MAP={kosten:'1 Kostenbonnen en facturen',inkoop:'2 Inkoopbonnen meubels',verkoop:'3 Verkoopfacturen',marge:'4 Margebladen',contract:'5 Contracten'};
 function plan(d){
   const gebruikt={};
   const uniek=pad=>{let p=pad,i=2;const punt=pad.lastIndexOf('.'),basis=pad.slice(0,punt),ext=pad.slice(punt);while(gebruikt[p.toLowerCase()]){p=basis+' ('+i+')'+ext;i++;}gebruikt[p.toLowerCase()]=1;return p;};
-  const P={kosten:{},inkoop:{},verkoop:{},marge:{},facturen:[]};
+  const P={kosten:{},inkoop:{},verkoop:{},marge:{},facturen:[],contract:{},contracten:[]};
   for(const k of d.kosten||[]){
     if(!k.pdf&&!k.foto)continue;
     P.kosten[k.soort+':'+k.id]=uniek(MAP.kosten+'/'+veilig([String(k.d).slice(0,10),k.winkel||k.oms||(k.soort==='bon'?'Bon':'Factuur'),k.nr].filter(Boolean).join(' '))+'.pdf');
@@ -101,6 +101,14 @@ function plan(d){
       namen.push(gezien[sleutel]);
     }
     P.verkoop[v.id]=namen;
+    const cn=[];
+    for(const c of v.ct||[]){
+      if(!c.pdf)continue;
+      const sleutel='contracten-pdf/'+c.pdf;
+      if(!gezien[sleutel]){gezien[sleutel]=uniek(MAP.contract+'/'+veilig(['Contract',c.nr||c.pdf.split('/').pop().replace(/\.pdf$/i,''),v.klant].filter(Boolean).join(' '))+'.pdf');P.contracten.push({bucket:'contracten-pdf',pad:c.pdf,naam:gezien[sleutel]});}
+      cn.push(gezien[sleutel]);
+    }
+    P.contract[v.id]=cn;
     if(isMarge(v)&&v.soort!=='terugbetaling')P.marge[v.id]=uniek(MAP.marge+'/'+veilig(['Marge',v.factuur,v.product].filter(Boolean).join(' '))+'.pdf');
   }
   return P;
@@ -210,12 +218,12 @@ function bladen(d,ctx,P,ctl){
     const kol=ci=>r2(ik.slice(1).reduce((s,r)=>s+(r[ci]&&typeof r[ci]==='object'?num(r[ci].v):0),0));
     ik.push([cV('Totaal'),null,null,null,null,null,sm(6,kol(6)),sm(7,kol(7)),sm(8,kol(8)),sm(9,kol(9))]);}
   /* 3. Verkopen */
-  const vk=[['Datum','Factuurnummer','Klant','Product','Lijn','Kanaal','Verkoopprijs incl. btw','Inkoopprijs','Inkoopbon','Inkoopdatum','Marge','Btw over marge','Btw 21% (nieuw)','Omzet excl. btw (nieuw)','Winst','Nog open','Soort','Bestand'].map(cK)];
+  const vk=[['Datum','Factuurnummer','Klant','Product','Lijn','Kanaal','Verkoopprijs incl. btw','Inkoopprijs','Inkoopbon','Inkoopdatum','Marge','Btw over marge','Btw 21% (nieuw)','Omzet excl. btw (nieuw)','Winst','Nog open','Soort','Bestand','Contract','Contract getekend'].map(cK)];
   for(const v of d.verkopen||[]){
     const m=isMarge(v),fnr=v.factuur||((v.gf||[]).map(g=>g.nr).filter(Boolean).join(', '));
     vk.push([cD(v.d),fnr||'',v.klant||'',v.product||'',m?'Tweedehands':'Nieuw',v.kanaal||'',cE(v.omzet),cE(v.inkoop),(v.item&&v.item.bon)||'',v.item?cD(v.item.d):null,
       m?cE(num(v.omzet)-num(v.inkoop)):null,m?cE(v.btw):null,m?null:cE(v.btw),m?null:cE(num(v.omzet)-num(v.btw)),cE(v.winst),num(v.open)>0?cE(v.open):null,
-      v.soort==='afboeking'?'Afboeking':v.soort==='terugbetaling'?'Terugbetaling':'Verkoop',(P.verkoop[v.id]||[]).join(', ')]);
+      v.soort==='afboeking'?'Afboeking':v.soort==='terugbetaling'?'Terugbetaling':'Verkoop',(P.verkoop[v.id]||[]).join(', '),(P.contract[v.id]||[]).join(', ')||((v.ct||[]).map(c=>c.nr).filter(Boolean).join(', ')),(v.ct||[]).length?((v.ct||[]).every(c=>c.getekend)?'Ja':'Nee'):'']);
   }
   const vn=vk.length;
   if(vn>1){const sm=(ci)=>({v:r2(vk.slice(1).reduce((s,r)=>s+(r[ci]&&typeof r[ci]==='object'?num(r[ci].v):0),0)),s:S.euroVet,f:'SUM('+kolLetter(ci)+'2:'+kolLetter(ci)+vn+')'});
@@ -225,7 +233,7 @@ function bladen(d,ctx,P,ctl){
   const uit=[
     {naam:'Overzicht',breedtes:[46,10,18,16,14,14,14],rijen:ov},
     {naam:'Inkoop en kosten',breedtes:[11,26,34,18,20,12,12,12,12,16,16,12,46,34],rijen:ik,vries:1,kopRij:0,filter:n>1?'A1:N'+n:null},
-    {naam:'Verkopen',breedtes:[11,18,22,32,13,13,14,12,12,12,12,12,12,14,12,11,13,40],rijen:vk,vries:1,kopRij:0,filter:vn>1?'A1:R'+vn:null}];
+    {naam:'Verkopen',breedtes:[11,18,22,32,13,13,14,12,12,12,12,12,12,14,12,11,13,40,40,12],rijen:vk,vries:1,kopRij:0,filter:vn>1?'A1:T'+vn:null}];
   /* 4. Bank */
   const B=(d.bank&&d.bank.regels)||[];
   if(B.length){
@@ -393,13 +401,14 @@ async function bouw(o){
   for(const i of d.inkopen||[]){vraag('inkoop-bewijzen',i.b1);vraag('inkoop-bewijzen',i.b2);}
   for(const v of d.verkopen||[])if(isMarge(v)&&v.item){vraag('inkoop-bewijzen',v.item.b1);vraag('inkoop-bewijzen',v.item.b2);}
   for(const f of P.facturen)vraag(f.bucket,f.pad);
+  for(const f of P.contracten)vraag(f.bucket,f.pad);
   const lijst=Object.keys(nodig),binnen={};let gedaan=0;
   const werk=async()=>{while(lijst.length){const sleutel=lijst.shift(),n=nodig[sleutel];
     try{binnen[sleutel]=new Uint8Array(await o.haal(n.bucket,n.pad));}catch(e){binnen[sleutel]=null;mislukt.push(n.pad.split('/').pop());}
     gedaan++;meld('Stukken ophalen',gedaan,Object.keys(nodig).length);}};
   await Promise.all([werk(),werk(),werk(),werk()]);
   const pak=(bucket,pad)=>pad?binnen[bucket+'|'+pad]:null;
-  const tel={kosten:0,inkoop:0,verkoop:0,marge:0};
+  const tel={kosten:0,inkoop:0,verkoop:0,marge:0,contract:0};
   /* 1 kostenbonnen en facturen */
   meld('Kostenbonnen klaarzetten',0,1);
   for(const k of d.kosten||[]){
@@ -426,12 +435,15 @@ async function bouw(o){
     const fotos=v.item?[pak('inkoop-bewijzen',v.item.b1),pak('inkoop-bewijzen',v.item.b2)].filter(Boolean):[];
     root.file(P.marge[v.id],margePdf(jsPDF,v,fotos));tel.marge++;
   }
+  /* 5 contracten */
+  for(const f of P.contracten){const u8=pak(f.bucket,f.pad);if(u8){root.file(f.naam,u8);tel.contract++;}}
   /* Excel en overzicht */
   meld('Excel en overzicht maken',0,1);
   const mn=maandNaam(d.maand);
   root.file('01 Administratie '+mn+'.xlsx',await maakXlsx(JSZip,bladen(d,ctx,P,ctl)));
   const inhoud=[{naam:'01 Administratie '+mn+'.xlsx',tekst:'Excel'},{naam:MAP.kosten,tekst:tel.kosten+' van '+(d.kosten||[]).length},{naam:MAP.inkoop,tekst:String(tel.inkoop)},
     {naam:MAP.verkoop,tekst:String(tel.verkoop)},{naam:MAP.marge,tekst:String(tel.marge)}];
+  if(P.contracten.length)inhoud.push({naam:MAP.contract,tekst:tel.contract===P.contracten.length?String(tel.contract):tel.contract+' van '+P.contracten.length});
   if(mislukt.length)ctl.push({code:'ophalen_mislukt',ernst:'mist',titel:'Stuk kon niet worden opgehaald',uitleg:'Deze bestanden staan wel in de administratie, maar konden niet in het dossier worden gezet.',regels:mislukt.map(m=>({t:m,d:null,b:null}))});
   root.file('00 Overzicht '+mn+'.pdf',overzichtPdf(jsPDF,d,ctx,ctl,inhoud));
   meld('Dossier inpakken',0,1);
