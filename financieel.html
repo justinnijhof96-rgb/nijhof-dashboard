@@ -174,6 +174,10 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
       <svg class="pijl" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l4 4 4-4"/></svg>
     </a>
     <div class="sub" id="sub-administratie" hidden>
+      <a class="side-link" href="#controle" id="nav-controle">
+        <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M6 9.2l2 2 4-4.2"/></svg>
+        Controle <small>taken</small>
+      </a>
       <a class="side-link" href="#betalingen" id="nav-betalingen">
         <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M2 7.5h14M5 11h3"/></svg>
         Betalingen <small>Tikkie</small>
@@ -428,6 +432,49 @@ details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px
 </style>
 <style>
 /* Maand afsluiten */
+/* Controle: cirkel met hoeveel klopt, en de takenlijst */
+.ctl-top{display:flex;gap:16px 22px;align-items:center;flex-wrap:wrap}
+.ctl-cirkel{position:relative;width:128px;height:128px;flex:none}
+.ctl-cirkel svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
+.ctl-cirkel .pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--f-head);font-weight:800;font-size:30px;line-height:1;color:var(--nav)}
+.ctl-cirkel .pct small{font-family:var(--f-body);font-size:11px;font-weight:600;color:var(--gr);margin-top:5px}
+.ctl-wat{flex:1;min-width:190px}
+.ctl-wat h2{font-family:var(--f-head);font-size:17px;font-weight:800;color:var(--nav);margin:0 0 6px}
+.ctl-wat ul{list-style:none;margin:0;padding:0;font-size:13.5px;color:#334155;display:grid;gap:5px}
+.ctl-wat li{display:flex;gap:8px;align-items:baseline}
+.ctl-wat li i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--or);transform:translateY(-1px)}
+.ctl-wat li.ok i{background:var(--gn)}
+.ctl-wat p{margin:8px 0 0;font-size:12.5px;color:var(--gr)}
+.ctl-lijst{list-style:none;margin:0;padding:0}
+.ctl-taak{border-top:1px solid var(--bd)}
+.ctl-taak:first-child{border-top:0}
+.ctl-kop{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;padding:13px 0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:48px}
+.ctl-kop[disabled]{cursor:default}
+.ctl-vink{width:24px;height:24px;border-radius:50%;border:2px solid var(--stil);flex:none;display:grid;place-items:center;color:#fff;background:var(--wd)}
+.ctl-vink svg{width:13px;height:13px;display:none}
+.ctl-taak.klaar .ctl-vink{background:var(--gn);border-color:var(--gn)}
+.ctl-taak.klaar .ctl-vink svg{display:block}
+.ctl-t{flex:1;min-width:0}
+.ctl-t b{display:block;font-size:14px;font-weight:600;color:var(--nav);line-height:1.3}
+.ctl-t span{display:block;font-size:12.5px;color:var(--gr);margin-top:2px;line-height:1.35}
+.ctl-taak.klaar .ctl-t b{color:var(--gr);font-weight:500;text-decoration:line-through;text-decoration-color:var(--stil)}
+.ctl-n{flex:none;min-width:24px;text-align:center;padding:3px 8px;border-radius:20px;font-size:12px;font-weight:700;background:#FFF7ED;color:var(--or-tekst)}
+.ctl-pijl{width:14px;height:14px;flex:none;color:var(--gr);transition:transform .2s ease}
+.ctl-kop[aria-expanded="true"] .ctl-pijl{transform:rotate(180deg)}
+.ctl-body{padding:0 0 14px 36px}
+.ctl-body>p{margin:0 0 8px;font-size:13px;color:#334155;line-height:1.45}
+.ctl-rijen{list-style:none;margin:0 0 10px;padding:0;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.ctl-rijen li{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;padding:9px 10px;border-top:1px solid var(--bd);font-size:13px}
+.ctl-rijen li:first-child{border-top:0}
+.ctl-rijen .wat{flex:1;min-width:120px;color:var(--nav);font-weight:500;overflow-wrap:anywhere}
+.ctl-rijen button.wat{background:none;border:0;padding:0;font:inherit;font-weight:500;text-align:left;cursor:pointer;color:var(--nav);text-decoration:underline;text-decoration-color:var(--stil);text-underline-offset:3px}
+.ctl-rijen .bij{font-size:12px;color:var(--gr);white-space:nowrap}
+.ctl-rijen li.bev .wat{color:var(--gr)}
+.ctl-knop{border:1px solid var(--bd);background:var(--wd);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:600;color:var(--nav);cursor:pointer;white-space:nowrap}
+.ctl-knop.ja{border-color:#A7F3D0;background:var(--gn-bg);color:var(--gn)}
+.ctl-naar{display:inline-block;font-size:13px;font-weight:600;color:var(--or-tekst);text-decoration:none;padding:6px 0}
+.ctl-meer{font-size:12.5px;color:var(--gr);margin:0 0 10px}
+@media (max-width:480px){.ctl-body{padding-left:0}.ctl-cirkel{width:112px;height:112px}.ctl-cirkel .pct{font-size:26px}}
 .afs-kop{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
 .afs-kop .pt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .afs-maanden{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;margin-top:-6px;padding-bottom:4px;scrollbar-width:thin}
@@ -605,9 +652,9 @@ function rekencontrole(){
 window.__nbCheck=rekencontrole;
 
 /* ---------- staat ---------- */
-const state={view:'overzicht',peil:vandaagNL(),periode:'week',tkGroep:'dag',af:{maand:null,data:null,afdruk:'',staat:'laden',bezig:null,melding:null,vraag:null,emailOpen:false,email:''},doc:{jaar:null,data:{},lijn:'beide',tx:null,open:{},soort:'alles',zoek:'',toon:100,eerste:null,gekozen:false},bk:{open:null,paneel:null,melding:null,alles:true,toel:'',altijd:false,bezig:null,groepen:{}}};
+const state={view:'overzicht',peil:vandaagNL(),periode:'week',tkGroep:'dag',af:{maand:null,data:null,afdruk:'',staat:'laden',bezig:null,melding:null,vraag:null,emailOpen:false,email:''},doc:{jaar:null,data:{},lijn:'beide',tx:null,open:{},soort:'alles',zoek:'',toon:100,eerste:null,gekozen:false},ctl:{maand:null,data:{},open:{}},bk:{open:null,paneel:null,melding:null,alles:true,toel:'',altijd:false,bezig:null,groepen:{}}};
 const PERIODEN=['dag','week','maand','kwartaal','jaar'];
-function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad'||v==='voorraad-nieuw'||v==='administratie'||v==='betalingen'||v==='boekhouding'||v==='documenten'||v==='afsluiten')?v:'overzicht';}
+function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad'||v==='voorraad-nieuw'||v==='administratie'||v==='betalingen'||v==='boekhouding'||v==='documenten'||v==='afsluiten'||v==='controle')?v:'overzicht';}
 
 function eersteDag(){return DATA&&DATA.verkopen.length?Math.min.apply(null,DATA.verkopen.map(r=>toD(r.d))):toD(START);}
 function eindeOfVandaag(datum){
@@ -1229,22 +1276,23 @@ function render(){
   vb.setAttribute('aria-label',WOORD[0]);nb.setAttribute('aria-label',WOORD[1]);
   vb.disabled=(P.van-DAY)<eersteDag();nb.disabled=P.tot>=nu;
   const vrLijn=state.view==='voorraad'?'tweedehands':state.view==='voorraad-nieuw'?'nieuw':null,isVr=!!vrLijn;
-  const isAfs=state.view==='afsluiten',isDoc=state.view==='documenten',zonderPeriode=isVr||isAfs||isDoc;
+  const isAfs=state.view==='afsluiten',isDoc=state.view==='documenten',isCtl=state.view==='controle',zonderPeriode=isVr||isAfs||isDoc||isCtl;
   document.getElementById('balk-periode').hidden=zonderPeriode;document.getElementById('pt-rij').hidden=zonderPeriode;
   if(zonderPeriode)document.getElementById('peil-doos').hidden=true;
   document.getElementById('terug-rij').hidden=isVandaag||zonderPeriode;
   const isAdm=state.view==='administratie',isBet=state.view==='betalingen',isBoek=state.view==='boekhouding';
   if(isAfs)app.append(afsluitenScherm());
   if(isDoc)app.append(documentenScherm());
+  if(isCtl)app.append(controleScherm());
   if(isVr)app.append(voorraadScherm(vrLijn));
   if(isAdm)app.append(administratieScherm());
   if(isBet)app.append(betalingenScherm());
   if(isBoek)app.append(boekhoudingScherm());
-  if(!isVr&&!isAdm&&!isBet&&!isBoek&&!isAfs&&!isDoc&&state.peil<START)app.append(h('div',{class:'let-op'},'Je kijkt naar een peildatum van voor de start op 1 januari 2027. Deze cijfers zijn historisch en niet exact.'));
-  if(!DATA.verkopen.length&&!isAfs&&!isDoc)app.append(h('div',{class:'let-op'},'Voor dit account zijn nog geen verkopen gevonden.'));
+  if(!isVr&&!isAdm&&!isBet&&!isBoek&&!isAfs&&!isDoc&&!isCtl&&state.peil<START)app.append(h('div',{class:'let-op'},'Je kijkt naar een peildatum van voor de start op 1 januari 2027. Deze cijfers zijn historisch en niet exact.'));
+  if(!DATA.verkopen.length&&!isAfs&&!isDoc&&!isCtl)app.append(h('div',{class:'let-op'},'Voor dit account zijn nog geen verkopen gevonden.'));
   if(state.view==='overzicht'){
     app.append(blok('nieuw'),blok('tweedehands'),blok('totaal'),controles());
-  }else if(!isVr&&!isAdm&&!isBet&&!isBoek&&!isAfs&&!isDoc){
+  }else if(!isVr&&!isAdm&&!isBet&&!isBoek&&!isAfs&&!isDoc&&!isCtl){
     const lijn=state.view,L=LIJNEN[lijn],K=kpis(lijn,state.peil),k=K.find(x=>x.id===state.periode);
     const kp=lijn==='nieuw'?(DATA.controles||[]).find(c=>c.code==='kostprijs_ontbreekt'):null;
     if(kp&&kp.aantal>0)app.append(h('div',{class:'let-op'},'Bij '+kp.aantal+' nieuwe producten ontbreekt de kostprijs. Een verkoop daarvan telt met te veel winst mee tot de kostprijs is ingevuld.'));
@@ -1255,8 +1303,8 @@ function render(){
     const g=grafiek(lijn);app.append(g);if(g.__teken)tekenaars.push(g.__teken);
     app.append(laatste(lijn));
   }
-  for(const v of ['overzicht','nieuw','voorraad-nieuw','tweedehands','voorraad','administratie','betalingen','boekhouding','documenten','afsluiten']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
-  const kop=state.view==='overzicht'?['Overzicht','']:isAdm?['Administratie','bonnen en facturen']:isBet?['Betalingen','Tikkie']:isBoek?['Boekhouding','bank en stukken']:isAfs?['Kwartaal afsluiten','dossier voor de boekhouder']:isDoc?['Documenten','alle stukken']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
+  for(const v of ['overzicht','nieuw','voorraad-nieuw','tweedehands','voorraad','administratie','betalingen','boekhouding','documenten','afsluiten','controle']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+  const kop=state.view==='overzicht'?['Overzicht','']:isAdm?['Administratie','bonnen en facturen']:isBet?['Betalingen','Tikkie']:isBoek?['Boekhouding','bank en stukken']:isAfs?['Kwartaal afsluiten','dossier voor de boekhouder']:isDoc?['Documenten','alle stukken']:isCtl?['Controle','klopt de boekhouding']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
   document.getElementById('pagina-titel').textContent=kop[0];
   const pc=document.getElementById('pagina-chip');pc.hidden=!kop[1];pc.textContent=kop[1];
   for(const p of PERIODEN)document.getElementById('p-'+p).setAttribute('aria-pressed',String(state.periode===p));
@@ -1330,6 +1378,7 @@ async function laad(){
     else stand();
     if(state.view==='afsluiten'&&!state.af.bezig)laadMaand();
     if(state.view==='documenten'&&state.doc.jaar)laadDoc(state.doc.jaar);
+    if(state.view==='controle'&&state.ctl.maand)laadCtl(state.ctl.maand);
     laadBoek().then(nieuw=>{if(nieuw&&state.view==='boekhouding'&&staat()==='app'&&!(state.bk.open||state.bk.bezig))hertekenBk();});
   }catch(e){
     mislukt('De cijfers konden niet worden opgehaald.');
@@ -1631,6 +1680,164 @@ function docTransactie(){
       h('tbody',null,rijen.map(r=>docRij(r,meld,true,false))))):h('p',{class:'leeg'},laadt?'De documenten worden opgehaald.':'Bij deze transactie zijn geen documenten gevonden.'),
     h('p',{class:'afs-sub',style:'margin:14px 0 0'},laadt?'Andere jaren worden nog nagekeken op stukken van deze transactie.':rijen.length+(rijen.length===1?' document':' documenten')+' bij deze transactie, van inkoop tot verkoop.'));
 }
+/* ---------- Controle: hoeveel van de boekhouding van een kwartaal klopt, en wat er nog moet gebeuren ----------
+   Alles wordt afgeleid uit fin_maand (dezelfde gegevens als Kwartaal afsluiten): een taak vinkt zichzelf af zodra
+   het ontbrekende stuk of antwoord er is. Alleen "klopt zo"-bevestigingen worden onthouden, op dit toestel. */
+const ctlBezig={};
+function ctlBev(){try{const b=JSON.parse(localStorage.getItem('nb-fin-bevestigd')||'{}');return b&&typeof b==='object'?b:{};}catch(e){return {};}}
+function ctlBevZet(k,aan){const b=ctlBev();if(aan)b[k]=vandaagNL();else delete b[k];try{localStorage.setItem('nb-fin-bevestigd',JSON.stringify(b));}catch(e){}}
+async function laadCtl(maand){
+  const C=state.ctl;if(!sb||!maand||ctlBezig[maand])return;
+  ctlBezig[maand]=1;let anders=false;
+  try{
+    const r=await sb.rpc('fin_maand',{p_maand:maand});
+    if(r.error||!r.data||r.data.versie!==1||!r.data.live)throw new Error('laden');
+    const afdruk=JSON.stringify([r.data.live,r.data.afsluiting,r.data.vandaag]);
+    anders=!C.data[maand]||C.data[maand].afdruk!==afdruk;
+    C.data[maand]={staat:'klaar',j:r.data,afdruk:afdruk};
+  }catch(e){if(!C.data[maand]||C.data[maand].staat!=='klaar'){C.data[maand]={staat:'fout'};anders=true;}}
+  finally{delete ctlBezig[maand];}
+  if(anders&&state.view==='controle'&&staat()==='app')hertekenBk();
+}
+function ctlTaken(J){
+  const D=J.live||{},V=D.verkopen||[],K=D.kosten||[],I=(D.inkopen||[]).filter(i=>i.status!=='verwijderd'),bank=D.bank||{},B=bank.regels||[],A=bank.afschriften||[];
+  const maand=String(J.maand).slice(0,10),eind=ND.laatsteDag(maand),vandaag=String(J.vandaag||vandaagNL()).slice(0,10),loopt=vandaag<=eind;
+  const bev=ctlBev(),num=x=>{const n=Number(x);return isNaN(n)?0:n;},r2=x=>Math.round((Number(x)+Number.EPSILON)*100)/100;
+  const echt=V.filter(v=>v.soort==='verkoop'),th=echt.filter(v=>v.lijn==='tweedehands'),nw=echt.filter(v=>v.lijn!=='tweedehands');
+  const txV=v=>v.item&&v.item.id?'i|'+v.item.id:'v|'+v.id;
+  const rv=(v,sleutel)=>({t:[v.factuur,v.product].filter(Boolean).join(' · ')||'Verkoop',d:v.d,b:v.omzet,tx:txV(v),k:sleutel||null});
+  const ri=(i,sleutel)=>({t:[i.bon,i.naam].filter(Boolean).join(' · ')||'Inkoop',d:i.d,b:i.prijs,tx:'i|'+i.id,k:sleutel||null});
+  const rk=(k,sleutel)=>({t:[k.winkel,k.oms,k.nr?'nr. '+k.nr:''].filter(Boolean).join(' · ')||'Kosten',d:k.d,b:k.bedrag,k:sleutel||null});
+  const rb=b=>({t:[b.naam,b.oms].filter(Boolean).join(' · ')||'Bankregel',d:b.d,b:b.bedrag});
+  const T=[];
+  /* soort: vraag = wacht op jouw antwoord, mist = stuk of gegeven ontbreekt, doen = actie */
+  const lijst=(id,soort,titel,uitleg,tot,regels,naar,jaTekst)=>{
+    if(!tot&&!regels.length)return;
+    const open=regels.filter(x=>!(x.k&&bev[x.k])),beves=regels.filter(x=>x.k&&bev[x.k]);
+    T.push({id:id,soort:soort,titel:titel,uitleg:uitleg,tot:Math.max(tot,regels.length),open:open,bev:beves,klaar:!open.length,naar:naar||null,jaTekst:jaTekst||null,
+      sub:open.length?open.length+' van '+Math.max(tot,regels.length)+' nog '+(soort==='vraag'?'beantwoorden':'doen'):'In orde'+(beves.length?' · '+beves.length+' door jou bevestigd':'')});
+  };
+  const enkel=(id,soort,titel,uitleg,klaar,sub,naar)=>T.push({id:id,soort:soort,titel:titel,uitleg:uitleg,tot:1,open:[],bev:[],klaar:!!klaar,enkel:true,naar:naar||null,sub:sub});
+  const BOEKH={hash:'#boekhouding',tekst:'Naar Boekhouding'},VKAPP='In de verkoop-app';
+
+  /* bank */
+  const bankTot=[...A.map(a=>String(a.tot||'').slice(0,10)),...B.map(b=>String(b.d||'').slice(0,10))].filter(Boolean).sort().pop()||'';
+  const grens=loopt?toS(toD(vandaag)-14*DAY):eind;
+  enkel('bank','doen','Bankbestand van dit kwartaal uploaden','Download bij ABN AMRO de transacties als MT940 en upload het bestand onder Boekhouding. Dan ziet het systeem welke betaling bij welk stuk hoort.',
+    grens<maand||(bankTot&&bankTot>=grens),bankTot?'Bank bijgewerkt t/m '+ND.datum(bankTot)+(bankTot>=grens?'':' · upload een nieuwer bestand'):(grens<maand?'Het kwartaal is net begonnen: nog niet nodig':'Nog geen bankregels van dit kwartaal'),BOEKH);
+  lijst('voorstel','vraag','Voorstellen bij bankregels bevestigen','Het systeem heeft bij deze betalingen een bon, factuur of verkoop gevonden. Bevestig onder Boekhouding of dat klopt.',
+    B.length,B.filter(b=>b.status==='voorstel').map(rb),BOEKH);
+  lijst('bank_open','vraag','Bankregels zonder bon of factuur beantwoorden','Bij deze betalingen is geen stuk gevonden. Voeg de bon toe, of geef onder Boekhouding aan wat het was (bijvoorbeeld privé of geen stuk nodig).',
+    B.length,B.filter(b=>b.status==='open').map(rb),BOEKH);
+
+  /* verkopen */
+  lijst('factuur','mist','Elke verkoop heeft een factuur','Van deze verkopen is geen factuur als PDF gevonden. Maak de factuur opnieuw aan in de verkoop-app (of in Growth OS voor de webshop).',
+    echt.length,echt.filter(v=>(v.bron==='verkoop-app'&&!v.fpdf)||(v.bron==='webshop'&&!(v.gf&&v.gf.length))).map(v=>rv(v)));
+  lijst('dubbel','vraag','Geen meubel twee keer verkocht','Dit meubel staat meer dan eens als verkocht geboekt in dit kwartaal. Is dat echt zo? Anders moet één verkoop worden verwijderd.',
+    0,(()=>{const per={};for(const v of echt)if(v.item&&v.item.id)(per[v.item.id]=per[v.item.id]||[]).push(v);const uit=[];for(const id in per)if(per[id].length>1)uit.push(Object.assign(rv(per[id][0],'dubbel|'+id),{t:(per[id][0].product||'Meubel')+' · '+per[id].length+' keer verkocht'}));return uit;})(),null,'Klopt zo');
+  lijst('inkoop_verkoop','vraag','Tweedehands verkocht met inkoopprijs','Zonder inkoopprijs wordt de btw over de hele verkoopprijs gerekend. Was het meubel gratis of een inruil, bevestig dat dan. Anders de inkoopprijs invullen bij het meubel.',
+    th.length,th.filter(v=>num(v.inkoop)===0).map(v=>rv(v,v.item&&v.item.id?'gratis|'+v.item.id:'gratisv|'+v.id)),null,'Klopt, was gratis');
+  lijst('kostprijs','mist','Nieuw verkocht met kostprijs','De winst van deze verkopen is te hoog tot de kostprijs is ingevuld in Growth OS.',
+    nw.length,nw.filter(v=>num(v.inkoop)===0).map(v=>rv(v)));
+  lijst('btw','mist','Btw klopt met de berekening','Bij deze verkopen wijkt de geboekte btw af van 21/121 van de marge. Laat dit nakijken voordat het kwartaal wordt afgesloten.',
+    th.length,th.filter(v=>Math.abs(num(v.btw)-r2(Math.max(num(v.omzet)-num(v.inkoop),0)*21/121))>0.02).map(v=>rv(v)));
+  lijst('bewijs_verkocht','mist','Inkoopbewijs bij elk verkocht meubel','Voor de margeregeling hoort bij elk verkocht meubel een bewijs van de inkoop. Voeg de foto toe via Voorraad in de verkoop-app.',
+    th.length,th.filter(v=>v.item&&!v.item.b1&&!v.item.b2).map(v=>rv(v)));
+  lijst('open_bedrag','doen','Openstaande bedragen innen','Deze klanten hebben nog een bedrag openstaan. Stuur een Tikkie of herinnering via Betalingen.',
+    echt.length,echt.filter(v=>num(v.open)>0).map(v=>Object.assign(rv(v),{t:[v.factuur,v.klant||v.product].filter(Boolean).join(' · '),b:v.open})),{hash:'#betalingen',tekst:'Naar Betalingen'});
+
+  /* inkopen */
+  lijst('bewijs_inkoop','mist','Bewijsfoto bij elk ingekocht meubel','Van deze inkopen is geen foto van het inkoopbewijs (advertentie, chat of betaalbewijs) opgeslagen.',
+    I.length,I.filter(i=>!i.b1&&!i.b2).map(i=>ri(i)));
+  lijst('inkoop_nul','vraag','Ingekocht meubel met prijs','Deze meubels zijn zonder inkoopprijs opgeslagen. Klopt het dat ze gratis waren? Anders de inkoopprijs invullen.',
+    I.length,I.filter(i=>num(i.prijs)===0).map(i=>ri(i,'gratis|'+i.id)),null,'Klopt, was gratis');
+
+  /* kosten */
+  lijst('kosten_stuk','mist','Bon of factuur bij alle kosten','Bij deze kosten is geen foto of PDF opgeslagen.',K.length,K.filter(k=>!k.pdf&&!k.foto).map(k=>rk(k)));
+  lijst('kosten_bedrag','mist','Bedrag op elke bon of factuur','Het bedrag kon niet worden uitgelezen. Vul het in onder Administratie.',K.length,K.filter(k=>k.bedrag==null).map(k=>rk(k)),{hash:'#administratie',tekst:'Naar Administratie'});
+  lijst('kosten_btw','vraag','Facturen zonder btw beoordeeld','Op deze facturen staat geen btw. Klopt dat (bijvoorbeeld een kleine ondernemer of vrijgestelde dienst)? Komt de factuur uit het buitenland, leg hem dan voor aan de boekhouder.',
+    K.filter(k=>k.soort==='factuur').length,K.filter(k=>k.soort==='factuur'&&num(k.bedrag)>0&&num(k.btw21)===0&&num(k.btw9)===0).map(k=>rk(k,'geenbtw|'+k.soort+k.id)),null,'Klopt zo');
+
+  /* afsluiten: pas als het kwartaal voorbij is */
+  if(!loopt){
+    const st=J.afsluiting&&J.afsluiting.status,AFS={hash:'#afsluiten',tekst:'Naar Kwartaal afsluiten'};
+    enkel('vast','doen','Kwartaal vaststellen','Als alles hierboven klopt, stel je het kwartaal vast. De cijfers liggen dan vast voor de boekhouder.',st==='vastgesteld'||st==='verstuurd',st==='vastgesteld'||st==='verstuurd'?'Vastgesteld':'Nog niet vastgesteld',AFS);
+    enkel('stuur','doen','Dossier naar de boekhouder sturen','Download het dossier of mail het vanuit Kwartaal afsluiten.',st==='verstuurd',st==='verstuurd'?'Verstuurd':'Nog niet verstuurd',AFS);
+  }
+  const breuk=t=>t.enkel?(t.klaar?1:0):(t.tot?(t.tot-t.open.length)/t.tot:1);
+  const openT=T.filter(t=>!t.klaar);
+  let pct=T.length?Math.floor(100*T.reduce((s,t)=>s+breuk(t),0)/T.length):100;
+  if(openT.length&&pct>99)pct=99;
+  const tel=s=>openT.filter(t=>t.soort===s).reduce((a,t)=>a+(t.enkel?1:t.open.length),0);
+  return {taken:openT.concat(T.filter(t=>t.klaar)),open:openT.length,klaar:T.length-openT.length,pct:pct,vragen:tel('vraag'),mist:tel('mist'),doen:tel('doen'),loopt:loopt,eind:eind,
+    leeg:!V.length&&!K.length&&!I.length&&!B.length};
+}
+function controleScherm(){
+  const C=state.ctl,frag=document.createDocumentFragment(),huidige=afKwStart(vandaagNL());
+  if(!C.maand)C.maand=huidige;
+  if(!ND){frag.append(h('section',{class:'sec'},h('p',{class:'leeg',style:'padding-top:0'},'Dit onderdeel kon niet worden geladen. Laad de pagina opnieuw.')));return frag;}
+  const X=C.data[C.maand],J=X&&X.staat==='klaar'?X.j:null;
+  const eerste=(()=>{for(const m in C.data){const j=C.data[m].j;if(j&&j.eerste)return afKwStart(String(j.eerste).slice(0,10));}return '2026-01-01';})();
+  const kies=m=>{if(m===C.maand)return;C.maand=m;C.open={};render();window.scrollTo(0,0);};
+  const pijl=(r,uit)=>h('button',{type:'button',class:'stap','aria-label':r<0?'Vorig kwartaal':'Volgend kwartaal',disabled:uit,onclick:()=>kies(afSchuif(C.maand,r))},r<0?'‹':'›');
+  const R=J?ctlTaken(J):null;
+  frag.append(h('div',{class:'afs-kop'},
+    h('p',{class:'pt'},afHoofd(afNaam(C.maand)),R?h('span',{class:'chip '+(R.loopt?'chip-gy':R.open?'chip-or':'chip-gn')},R.loopt?'Loopt nog':R.open?'Nog niet compleet':'Compleet'):null),
+    h('div',{class:'pt-knoppen'},pijl(-1,C.maand<=eerste),pijl(1,C.maand>=huidige))));
+  if(!J){
+    if(X&&X.staat==='fout')frag.append(h('section',{class:'sec'},h('p',{class:'leeg',style:'padding-top:0'},'De gegevens van dit kwartaal konden niet worden opgehaald.'),
+      h('button',{type:'button',class:'btn btn-or',style:'margin-top:10px',onclick:()=>{delete C.data[C.maand];render();}},'Opnieuw proberen')));
+    else{frag.append(h('section',{class:'sec'},h('p',{class:'leeg',style:'padding-top:0'},'De boekhouding van '+afNaam(C.maand)+' wordt nagekeken.')));const m=C.maand;Promise.resolve().then(()=>laadCtl(m));}
+    return frag;
+  }
+
+  /* cirkel: hoeveel klopt */
+  const omtrek=2*Math.PI*52,kleur=R.open?'#E87722':'#047857';
+  const cirkel=h('div',{class:'ctl-cirkel',role:'img','aria-label':R.pct+' procent van de boekhouding klopt'});
+  cirkel.innerHTML='<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#E2E8F0" stroke-width="11"/><circle cx="60" cy="60" r="52" fill="none" stroke="'+kleur+'" stroke-width="11" stroke-linecap="round" stroke-dasharray="'+(omtrek*R.pct/100).toFixed(1)+' '+omtrek.toFixed(1)+'"/></svg>';
+  cirkel.append(h('div',{class:'pct'},R.pct+'%',h('small',null,'klopt')));
+  const stuks=(n,een,meer)=>n+' '+(n===1?een:meer);
+  const punten=[];
+  if(R.vragen)punten.push(h('li',null,h('i'),stuks(R.vragen,'vraag wacht','vragen wachten')+' op jouw antwoord'));
+  if(R.mist)punten.push(h('li',null,h('i'),stuks(R.mist,'stuk of gegeven ontbreekt','stukken of gegevens ontbreken')));
+  if(R.doen)punten.push(h('li',null,h('i'),stuks(R.doen,'ding','dingen')+' nog te doen'));
+  if(!punten.length)punten.push(h('li',{class:'ok'},h('i'),R.leeg?'Er is in dit kwartaal nog niets geboekt':'Alles wat is geboekt, klopt'));
+  frag.append(h('section',{class:'sec'},h('div',{class:'ctl-top'},cirkel,
+    h('div',{class:'ctl-wat'},h('h2',null,R.open?'Nog '+stuks(R.open,'taak','taken')+' open':'Alles is bijgewerkt'),h('ul',null,punten),
+      h('p',null,R.loopt?'Het kwartaal loopt tot en met '+ND.datum(R.eind)+'; er kan nog werk bijkomen.':stuks(R.klaar,'taak','taken')+' afgevinkt.')))));
+
+  /* takenlijst */
+  const VINK='<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.4l3 3 6-6.6"/></svg>';
+  const PIJL='<svg class="ctl-pijl" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l4 4 4-4"/></svg>';
+  const naarTx=tx=>{state.doc.tx=tx;state.doc.txTerug=0;location.hash='#documenten';};
+  const rij=(t,x,isBev)=>h('li',{class:isBev?'bev':null},
+    x.tx?h('button',{type:'button',class:'wat','aria-label':x.t+': documenten van deze transactie',onclick:()=>naarTx(x.tx)},x.t):h('span',{class:'wat'},x.t),
+    h('span',{class:'bij num'},[x.d?kort(toD(String(x.d).slice(0,10))):null,x.b==null?null:eur2(x.b)].filter(Boolean).join(' · ')),
+    x.k?(isBev?h('button',{type:'button',class:'ctl-knop',onclick:()=>{ctlBevZet(x.k,false);hertekenBk();}},'Terugzetten')
+      :h('button',{type:'button',class:'ctl-knop ja',onclick:()=>{ctlBevZet(x.k,true);hertekenBk();}},t.jaTekst||'Klopt zo')):null);
+  const items=R.taken.map(t=>{
+    const kan=!!(t.open.length||t.bev.length||!t.klaar),isOpen=kan&&!!C.open[t.id];
+    const vink=h('span',{class:'ctl-vink','aria-hidden':'true'});vink.innerHTML=VINK;
+    const kop=h('button',{type:'button',class:'ctl-kop','aria-expanded':kan?String(isOpen):null,disabled:!kan,onclick:()=>{C.open[t.id]=!C.open[t.id];hertekenBk();}},
+      vink,h('span',{class:'ctl-t'},h('b',null,t.titel),h('span',null,t.sub)),
+      !t.klaar&&!t.enkel?h('span',{class:'ctl-n','aria-hidden':'true'},String(t.open.length)):null);
+    if(kan)kop.insertAdjacentHTML('beforeend',PIJL);
+    const li=h('li',{class:'ctl-taak'+(t.klaar?' klaar':'')},h('span',{class:'vh'},t.klaar?'Klaar: ':'Nog doen: '),kop);
+    if(isOpen){
+      const MAX=40,toon=t.open.slice(0,MAX);
+      li.append(h('div',{class:'ctl-body'},
+        t.klaar&&!t.bev.length?null:h('p',null,t.uitleg),
+        toon.length?h('ul',{class:'ctl-rijen'},toon.map(x=>rij(t,x,false))):null,
+        t.open.length>MAX?h('p',{class:'ctl-meer'},'En nog '+(t.open.length-MAX)+' meer.'):null,
+        t.bev.length?h('ul',{class:'ctl-rijen'},t.bev.map(x=>rij(t,x,true))):null,
+        t.naar?h('a',{class:'ctl-naar',href:t.naar.hash},t.naar.tekst+' ›'):null));
+    }
+    return li;
+  });
+  frag.append(h('section',{class:'sec'},h('div',{class:'sec-h'},h('h2',{class:'ct'},'Takenlijst'),h('span',{class:'chip chip-gy'},R.klaar+' van '+R.taken.length+' klaar')),
+    h('ul',{class:'ctl-lijst'},items)));
+  return frag;
+}
 function documentenScherm(){
   const D=state.doc,frag=document.createDocumentFragment(),ditJaar=Number(vandaagNL().slice(0,4));
   if(!D.jaar)D.jaar=ditJaar;
@@ -1878,7 +2085,7 @@ function start(bewaard){
   document.getElementById('vandaag').addEventListener('click',()=>{state.peil=vandaagNL();render();});
   document.getElementById('ververs').addEventListener('click',()=>laad());
   const zij=document.getElementById('sidebar'),bdp=document.getElementById('backdrop'),hb=document.getElementById('hamburger');
-  const GROEP={nieuw:['nieuw','voorraad-nieuw'],tweedehands:['tweedehands','voorraad'],administratie:['administratie','betalingen','boekhouding','documenten','afsluiten']};
+  const GROEP={nieuw:['nieuw','voorraad-nieuw'],tweedehands:['tweedehands','voorraad'],administratie:['administratie','controle','betalingen','boekhouding','documenten','afsluiten']};
   const klap=(g,open)=>{document.getElementById('sub-'+g).hidden=!open;document.getElementById('nav-'+g).setAttribute('aria-expanded',String(open));};
   const menu=open=>{zij.classList.toggle('open',open);bdp.classList.toggle('open',open);zij.inert=!open;hb.setAttribute('aria-expanded',String(open));if(open){for(const g in GROEP)klap(g,GROEP[g].indexOf(state.view)>=0);const a=zij.querySelector('a[aria-current="page"]')||zij.querySelector('a');if(a)a.focus();}};
   hb.addEventListener('click',()=>menu(!zij.classList.contains('open')));
