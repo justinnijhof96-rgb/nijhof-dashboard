@@ -474,6 +474,12 @@ details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px
 .ctl-knop.ja{border-color:#A7F3D0;background:var(--gn-bg);color:var(--gn)}
 .ctl-naar{display:inline-block;font-size:13px;font-weight:600;color:var(--or-tekst);text-decoration:none;padding:6px 0}
 .ctl-meer{font-size:12.5px;color:var(--gr);margin:0 0 10px}
+.ctl-bank{margin-top:16px;padding-top:14px;border-top:1px solid var(--bd)}
+.ctl-bank-k{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap;font-size:13.5px;color:var(--nav)}
+.ctl-bank-k span{font-size:12.5px;color:var(--gr)}
+.ctl-balk{height:10px;border-radius:20px;background:#E2E8F0;overflow:hidden;margin:8px 0 6px}
+.ctl-balk i{display:block;height:100%;border-radius:20px;background:var(--or)}
+.ctl-bank p{margin:0;font-size:12.5px;color:var(--gr)}
 @media (max-width:480px){.ctl-body{padding-left:0}.ctl-cirkel{width:112px;height:112px}.ctl-cirkel .pct{font-size:26px}}
 .afs-kop{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
 .afs-kop .pt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1761,8 +1767,15 @@ function ctlTaken(J){
     grens<maand||(bankTot&&bankTot>=grens),bankTot?'Bank bijgewerkt t/m '+ND.datum(bankTot)+(bankTot>=grens?'':' · upload een nieuwer bestand'):(grens<maand?'Het kwartaal is net begonnen: nog niet nodig':'Nog geen bankregels van dit kwartaal'),BOEKH);
   lijst('voorstel','vraag','Voorstellen bij bankregels bevestigen','Het systeem heeft bij deze betalingen een bon, factuur of verkoop gevonden. Bevestig onder Boekhouding of dat klopt.',
     B.length,B.filter(b=>b.status==='voorstel').map(rb),BOEKH);
-  lijst('bank_open','vraag','Bankregels zonder bon of factuur beantwoorden','Bij deze betalingen is geen stuk gevonden. Voeg de bon toe, of geef onder Boekhouding aan wat het was (bijvoorbeeld privé of geen stuk nodig).',
-    B.length,B.filter(b=>b.status==='open').map(rb),BOEKH);
+  /* elke bankregel hoort bij een stuk: dit zijn de regels waar dat stuk nog mist */
+  const openB=B.filter(b=>b.status==='open'),af=b=>num(b.bedrag)<0,isBon=b=>af(b)&&b.rubriek==='bon';
+  const metBedrag=id=>{const x=T.find(y=>y.id===id);if(x&&x.open.length)x.sub+=' · '+eur2(Math.abs(x.open.reduce((s,r)=>s+num(r.b),0)));};
+  lijst('bon_mist','mist','Bonnetje bij elke pinbetaling','Van deze pinbetalingen is geen bonnetje gevonden. Fotografeer de bon in de verkoop-app (Bonnetje); hij wordt dan vanzelf aan de betaling gekoppeld. Is de bon weg of was het privé, geef dat dan aan onder Boekhouding.',
+    B.filter(isBon).length,openB.filter(isBon).map(rb),BOEKH);metBedrag('bon_mist');
+  lijst('factuur_mist','mist','Factuur bij elke afschrijving','Bij deze afschrijvingen is geen factuur gevonden. Komt de factuur per mail binnen, dan wordt hij vanzelf gekoppeld. Anders: voeg hem toe onder Administratie, of geef onder Boekhouding aan dat er geen stuk bij hoort.',
+    B.filter(b=>af(b)&&!isBon(b)).length,openB.filter(b=>af(b)&&!isBon(b)).map(rb),BOEKH);metBedrag('factuur_mist');
+  lijst('bij_open','vraag','Elke ontvangst hoort bij een verkoop','Van dit geld dat binnenkwam is niet duidelijk bij welke verkoop het hoort. Geef onder Boekhouding aan wat het was.',
+    B.filter(b=>!af(b)).length,openB.filter(b=>!af(b)).map(rb),BOEKH);metBedrag('bij_open');
 
   /* verkopen */
   lijst('factuur','mist','Elke verkoop heeft een factuur','Van deze verkopen is geen factuur als PDF gevonden. Maak de factuur opnieuw aan in de verkoop-app (of in Growth OS voor de webshop).',
@@ -1803,7 +1816,8 @@ function ctlTaken(J){
   let pct=T.length?Math.floor(100*T.reduce((s,t)=>s+breuk(t),0)/T.length):100;
   if(openT.length&&pct>99)pct=99;
   const tel=s=>openT.filter(t=>t.soort===s).reduce((a,t)=>a+(t.enkel?1:t.open.length),0);
-  return {taken:openT.concat(T.filter(t=>t.klaar)),open:openT.length,klaar:T.length-openT.length,pct:pct,vragen:tel('vraag'),mist:tel('mist'),doen:tel('doen'),loopt:loopt,eind:eind,
+  const bankOk=B.filter(b=>b.status==='gekoppeld'||b.status==='geen_stuk'||b.status==='voor_start').length;
+  return {bank:{n:B.length,ok:bankOk},taken:openT.concat(T.filter(t=>t.klaar)),open:openT.length,klaar:T.length-openT.length,pct:pct,vragen:tel('vraag'),mist:tel('mist'),doen:tel('doen'),loopt:loopt,eind:eind,
     leeg:!V.length&&!K.length&&!I.length&&!B.length};
 }
 function controleScherm(){
@@ -1838,7 +1852,11 @@ function controleScherm(){
   if(!punten.length)punten.push(h('li',{class:'ok'},h('i'),R.leeg?'Er is in dit kwartaal nog niets geboekt':'Alles wat is geboekt, klopt'));
   frag.append(h('section',{class:'sec'},h('div',{class:'ctl-top'},cirkel,
     h('div',{class:'ctl-wat'},h('h2',null,R.open?'Nog '+stuks(R.open,'taak','taken')+' open':'Alles is bijgewerkt'),h('ul',null,punten),
-      h('p',null,R.loopt?'Het kwartaal loopt tot en met '+ND.datum(R.eind)+'; er kan nog werk bijkomen.':stuks(R.klaar,'taak','taken')+' afgevinkt.')))));
+      h('p',null,R.loopt?'Het kwartaal loopt tot en met '+ND.datum(R.eind)+'; er kan nog werk bijkomen.':stuks(R.klaar,'taak','taken')+' afgevinkt.'))),
+    R.bank.n?h('div',{class:'ctl-bank'},
+      h('div',{class:'ctl-bank-k'},h('b',null,'Bank en boekhouding'),h('span',{class:'num'},R.bank.ok+' van '+R.bank.n+' bankregels gekoppeld')),
+      h('div',{class:'ctl-balk',role:'img','aria-label':Math.floor(100*R.bank.ok/R.bank.n)+' procent van de bankregels is gekoppeld'},h('i',{style:'width:'+(100*R.bank.ok/R.bank.n).toFixed(1)+'%'+(R.bank.ok===R.bank.n?';background:var(--gn)':'')})),
+      h('p',null,R.bank.ok===R.bank.n?'Elke bankregel van dit kwartaal hoort bij een stuk of is afgehandeld.':'Bij '+stuks(R.bank.n-R.bank.ok,'bankregel','bankregels')+' mist nog een bon, factuur of antwoord. Ze staan in de takenlijst hieronder.')):null));
 
   /* takenlijst */
   const VINK='<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.4l3 3 6-6.6"/></svg>';
