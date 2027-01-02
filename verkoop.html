@@ -201,15 +201,10 @@ body #screen-keuze .kz-tegel:first-child .kz-s{align-self:start;color:rgba(255,2
 .nb-ic{display:inline-block;position:relative;width:1.15em;height:1.15em;vertical-align:-.2em;line-height:0;flex:none}
 .nb-ic svg{width:100%;height:100%;display:block}
 .nb-ic .nb-em{position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;font-size:0;line-height:0}
-/* starttegels in 3D: een dikke onderrand die indrukt als je tikt */
-body #screen-keuze .kz-grid{gap:15px 10px}
-body #screen-keuze .kz-tegel{background:linear-gradient(180deg,#FFFFFF,#F6F8FB);border:1px solid #E2E8F0;box-shadow:inset 0 1px 0 #fff,0 4px 0 #D3DAE5,0 10px 18px rgba(15,23,42,.09);transition:transform .08s,box-shadow .08s}
-body #screen-keuze .kz-tegel:active{transform:translateY(3px);background:linear-gradient(180deg,#FFFFFF,#F6F8FB);border-color:#E2E8F0;box-shadow:inset 0 1px 0 #fff,0 1px 0 #D3DAE5,0 3px 6px rgba(15,23,42,.08)}
-body #screen-keuze .kz-tegel .kz-ic.lijn{background:linear-gradient(160deg,#FFF3E7,#FFD6B3);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 0 #EFC098,0 5px 9px rgba(232,119,34,.2)}
-body #screen-keuze .kz-tegel:first-child{background:linear-gradient(180deg,#F79A4E,#E87722);border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 5px 0 #BD5C11,0 13px 22px rgba(232,119,34,.32)}
-body #screen-keuze .kz-tegel:first-child:active{transform:translateY(4px);background:linear-gradient(180deg,#F79A4E,#E87722);border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 0 #BD5C11,0 4px 8px rgba(232,119,34,.3)}
-body #screen-keuze .kz-tegel:first-child .kz-ic.lijn{background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 0 rgba(150,70,10,.25)}
 #stap-klaar .nb-ic,#ink-stap-klaar .nb-ic{color:var(--gn)}
+/* starttegels: emoji in een zachtoranje vakje (de lijnpictogrammen gelden alleen binnen de schermen) */
+body #screen-keuze .kz-tegel .kz-ic{font-size:25px;line-height:1;background:linear-gradient(140deg,#FFF4EC,#FFE3CC)}
+body #screen-keuze .kz-tegel:first-child .kz-ic{font-size:29px;background:rgba(255,255,255,.92)}
 </style>
 </head>
 <body>
@@ -1117,7 +1112,7 @@ async function doeLogin(){
   var sleutels=Object.keys(P),re=new RegExp('('+sleutels.join('|')+')\\uFE0F?','g');
   var LAAT={SCRIPT:1,STYLE:1,TEXTAREA:1,OPTION:1,SELECT:1,TITLE:1,PRE:1,INPUT:1};
   function tekst(n){
-    var p=n.parentNode;if(!p||LAAT[p.nodeName]||p.isContentEditable||(p.closest&&p.closest('.nb-ic,[data-emoji-laten]')))return;
+    var p=n.parentNode;if(!p||LAAT[p.nodeName]||p.isContentEditable||(p.closest&&p.closest('.nb-ic,.kz-ic,[data-emoji-laten]')))return;
     var s=n.nodeValue;re.lastIndex=0;if(!s||!re.test(s))return;re.lastIndex=0;
     var f=document.createDocumentFragment(),vorig=0,m;
     while((m=re.exec(s))){
@@ -1144,34 +1139,6 @@ async function doeLogin(){
         else for(var j=0;j<m.addedNodes.length;j++)loop(m.addedNodes[j]);}
     }).observe(document.body,{childList:true,subtree:true,characterData:true});
   }catch(e){}
-})();
-/* Starttegels: lijnpictogrammen in plaats van emoji, gekozen op de naam van de tegel. Een tegel zonder pictogram hieronder houdt zijn emoji. */
-(function(){
-  var KZ_ICONEN={
-    'verkoop':'<path d="M3 9V6.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2V9"/><path d="M2 9.5a1.5 1.5 0 0 1 3 0V11h8V9.5a1.5 1.5 0 0 1 3 0V13H2z"/><path d="M4 13v1.5M14 13v1.5"/>',
-    'inkoop':'<path d="M9 2.5v7M6 7l3 3 3-3"/><path d="M2.5 10.5v3A1.5 1.5 0 0 0 4 15h10a1.5 1.5 0 0 0 1.5-1.5v-3"/>',
-    'bonnetje':'<path d="M4.5 2.5h9v13l-1.5-1-1.5 1-1.5-1-1.5 1-1.5-1-1.5 1z"/><path d="M7 6.5h4M7 9.5h4"/>',
-    'partij splitsen':'<circle cx="5" cy="5" r="2"/><circle cx="5" cy="13" r="2"/><path d="M6.6 6.3 15 13M6.6 11.7 15 5"/>',
-    'debiteuren':'<circle cx="9" cy="9" r="6.5"/><path d="M11.4 6.7a3 3 0 1 0 0 4.6M5.6 8.2h3.8M5.6 9.8h3.8"/>',
-    'ritten':'<path d="M1.5 4.5h9v8h-9z"/><path d="M10.5 7.5h3l2 2.5v2.5h-5"/><circle cx="5" cy="13.5" r="1.5"/><circle cx="12.5" cy="13.5" r="1.5"/>',
-    'whatsapp':'<path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3.5 3v-3A1.5 1.5 0 0 1 3 10.5z"/>',
-    'content':'<rect x="2.5" y="4" width="13" height="10" rx="1.5"/><path d="M7.5 7 11 9l-3.5 2z"/>',
-    'adverteren':'<path d="M3 7.5v3h2.5l6 3.5V4l-6 3.5z"/><path d="M14 7a3 3 0 0 1 0 4M5.5 10.5V14h2"/>'
-  };
-  function zet(){
-    var tegels=document.querySelectorAll('#screen-keuze .kz-tegel');
-    for(var i=0;i<tegels.length;i++){
-      var ic=tegels[i].querySelector('.kz-ic'),naam=tegels[i].querySelector('.kz-t');
-      var svg=ic&&naam&&!ic.classList.contains('lijn')?KZ_ICONEN[naam.textContent.trim().toLowerCase()]:null;
-      if(!svg)continue;
-      ic.classList.add('lijn');ic.setAttribute('aria-hidden','true');
-      ic.innerHTML='<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+svg+'</svg>';
-    }
-  }
-  zet();
-  /* tegels die later worden toegevoegd (Content, Adverteren) krijgen hun pictogram zodra ze verschijnen */
-  var rooster=document.querySelector('#screen-keuze .kz-grid');
-  if(rooster&&window.MutationObserver)new MutationObserver(zet).observe(rooster,{childList:true});
 })();
 /* Volledig scherm: adresbalk en systeembalken weg, zodat de verkoopapp als een app aanvoelt. Alleen tonen waar de browser het kan (niet op iPhone). */
 (function(){
