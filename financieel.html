@@ -451,6 +451,13 @@ details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px
 .doc-wis{border:0;background:none;padding:6px 0;font:700 12.5px var(--f-body);color:var(--or-tekst);cursor:pointer;text-decoration:underline}
 .doc-wis[hidden]{display:none}
 .tbl.doc thead th{font-size:0;line-height:0;padding:0;border:0}
+.doc-titel{border:0;background:none;padding:0;margin:0;font:inherit;font-weight:600;color:var(--nav);text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--or);text-underline-offset:3px;overflow-wrap:anywhere}
+.doc-terug{border:0;background:none;padding:8px 0;margin:0 0 6px;font:700 13.5px var(--f-body);color:var(--or-tekst);cursor:pointer}
+.doc-tx-naam{font:700 18px/1.25 var(--f-head);color:var(--nav);margin:0 0 10px;overflow-wrap:anywhere}
+.doc-feiten{display:grid;gap:6px;margin:0 0 12px}
+.doc-feit{display:flex;gap:10px;align-items:baseline;background:var(--bg);border-radius:10px;padding:9px 11px;font-size:13px}
+.doc-feit span{flex:none;width:74px;color:var(--gr);font-weight:600}
+.doc-feit b{font-weight:600;color:var(--nav);overflow-wrap:anywhere}
 .doc-soort{margin-left:6px;font-size:10px;vertical-align:1px}
 .tbl.doc tr.doc-mnd th{text-align:left;padding:14px 0 4px;border-bottom:2px solid var(--bd)}
 .doc-mnd button{display:flex;align-items:baseline;gap:8px;width:100%;border:0;background:none;padding:6px 0;cursor:pointer;font:700 14px var(--f-head);color:var(--nav);text-align:left}
@@ -588,7 +595,7 @@ function rekencontrole(){
 window.__nbCheck=rekencontrole;
 
 /* ---------- staat ---------- */
-const state={view:'overzicht',peil:vandaagNL(),periode:'week',tkGroep:'dag',af:{maand:null,data:null,afdruk:'',staat:'laden',bezig:null,melding:null,vraag:null,emailOpen:false,email:''},doc:{jaar:null,data:{},lijn:'beide',open:{},soort:'alles',zoek:'',toon:100,eerste:null,gekozen:false},bk:{open:null,paneel:null,melding:null,alles:true,toel:'',altijd:false,bezig:null,groepen:{}}};
+const state={view:'overzicht',peil:vandaagNL(),periode:'week',tkGroep:'dag',af:{maand:null,data:null,afdruk:'',staat:'laden',bezig:null,melding:null,vraag:null,emailOpen:false,email:''},doc:{jaar:null,data:{},lijn:'beide',tx:null,open:{},soort:'alles',zoek:'',toon:100,eerste:null,gekozen:false},bk:{open:null,paneel:null,melding:null,alles:true,toel:'',altijd:false,bezig:null,groepen:{}}};
 const PERIODEN=['dag','week','maand','kwartaal','jaar'];
 function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad'||v==='voorraad-nieuw'||v==='administratie'||v==='betalingen'||v==='boekhouding'||v==='documenten'||v==='afsluiten')?v:'overzicht';}
 
@@ -1503,24 +1510,27 @@ async function afBewaarEmail(){
 /* ---------- Documenten: alle stukken op één plek terugvinden en openen ---------- */
 const DOC_SOORT=[['alles','Alles'],['factuur','Facturen'],['contract','Contracten'],['marge','Margebladen'],['inkoopbon','Inkoopbonnen'],['bewijs','Inkoopbewijzen'],['bon','Bonnetjes en kosten']];
 const DOC_NAAM={factuur:'Factuur',contract:'Contract',marge:'Margeblad',inkoopbon:'Inkoopbon',bewijs:'Inkoopbewijs',bon:'Bon of kostenfactuur'};
-let docLaadt=null;
+const docBezig={};
 function docRijen(delen){
   const R=[],gezien={},eens=k=>gezien[k]?false:(gezien[k]=1);
   const tekst=a=>a.filter(Boolean).join(' · ');
   for(const d of delen){
     for(const v of d.verkopen||[]){
-      const wie=tekst([v.klant,v.product]),L=v.lijn==='nieuw'?'nieuw':'tweedehands';
+      const wie=tekst([v.klant,v.product]),L=v.lijn==='nieuw'?'nieuw':'tweedehands',n0=R.length;
       if(v.fpdf&&eens('f|'+v.fpdf))R.push({soort:'factuur',d:v.d,titel:v.factuur||'Factuur',sub:wie,bedrag:v.omzet,bucket:'facturen-pdf',pad:v.fpdf,lijn:L});
       for(const g of v.gf||[])if(g.pdf&&eens('g|'+g.pdf))R.push({soort:'factuur',d:v.d,titel:g.nr||'Factuur webshop',sub:tekst([wie,'webshop']),bedrag:v.omzet,bucket:'growth-facturen',pad:g.pdf,lijn:L});
       for(const c of v.ct||[])if(c.pdf&&eens('c|'+c.pdf))R.push({soort:'contract',d:v.d,titel:c.nr||'Contract',sub:tekst([wie,c.getekend?'getekend':'nog niet getekend']),bedrag:v.omzet,bucket:'contracten-pdf',pad:c.pdf,lijn:L});
       if(v.lijn==='tweedehands'&&eens('m|'+v.id))R.push({soort:'marge',d:v.d,titel:(v.soort==='afboeking'?'Afboeking ':'Margeblad ')+(v.factuur||''),sub:tekst([v.product,v.klant,v.item&&v.item.bon]),bedrag:v.btw,bedragNaam:'btw',maak:'marge',bron:v,lijn:'tweedehands'});
+      /* transactie = het meubel: inkoop en verkoop van hetzelfde stuk horen bij elkaar */
+      for(let k=n0;k<R.length;k++){R[k].tx=v.item&&v.item.id?'i|'+v.item.id:'v|'+v.id;R[k].meubel=v.product;R[k].klant=v.klant;R[k].omzet=v.omzet;R[k].afb=v.soort==='afboeking';}
     }
     for(const i of d.inkopen||[]){
       if(!eens('i|'+i.id))continue;
-      const wat=tekst([i.naam,i.verkoper,i.art]);
+      const wat=tekst([i.naam,i.verkoper,i.art]),n0=R.length;
       R.push(i.bonpdf?{soort:'inkoopbon',d:i.d,titel:'Inkoopbon '+(i.bon||''),sub:wat,bedrag:i.prijs,bucket:'inkoop-bewijzen',pad:i.bonpdf,lijn:'tweedehands'}
         :{soort:'inkoopbon',d:i.d,titel:'Inkoopbon '+(i.bon||''),sub:wat,bedrag:i.prijs,maak:'inkoopbon',bron:i,lijn:'tweedehands'});
       [i.b1,i.b2].forEach((pad,n)=>{if(pad)R.push({soort:'bewijs',d:i.d,titel:'Inkoopbewijs '+(i.bon||'')+(i.b1&&i.b2?' ('+(n+1)+')':''),sub:wat,bedrag:i.prijs,bucket:'inkoop-bewijzen',pad:pad,foto:true,lijn:'tweedehands'});});
+      for(let k=n0;k<R.length;k++){R[k].tx='i|'+i.id;R[k].meubel=i.naam;R[k].verkoper=i.verkoper;}
     }
     for(const k of d.kosten||[]){
       const pad=k.pdf||k.foto;if(!pad||!eens('k|'+k.soort+k.id))continue;
@@ -1532,8 +1542,8 @@ function docRijen(delen){
   return R;
 }
 async function laadDoc(jaar){
-  const D=state.doc;if(!sb||docLaadt===jaar||D.data[jaar])return;
-  docLaadt=jaar;
+  const D=state.doc;if(!sb||docBezig[jaar]||D.data[jaar])return;
+  docBezig[jaar]=1;
   try{
     const nu=afKwStart(vandaagNL()),kw=['01','04','07','10'].map(m=>jaar+'-'+m+'-01').filter(m=>m<=nu);
     const uit=await Promise.all(kw.map(m=>sb.rpc('fin_maand',{p_maand:m})));
@@ -1544,7 +1554,7 @@ async function laadDoc(jaar){
     /* Staat er dit jaar nog niets, dan is vorig jaar het nuttigste startpunt. */
     if(!D.gekozen&&!D.data[jaar].rijen.length&&D.jaar===jaar&&jaar>(D.eerste||jaar)){D.jaar=jaar-1;}
   }catch(e){D.data[jaar]={staat:'fout',rijen:[]};setTimeout(()=>{if(D.data[jaar]&&D.data[jaar].staat==='fout')delete D.data[jaar];},4000);}
-  finally{docLaadt=null;}
+  finally{delete docBezig[jaar];}
   if(state.view==='documenten'&&staat()==='app')hertekenBk();
 }
 async function docOpen(r,knop,meld){
@@ -1566,12 +1576,49 @@ async function docOpen(r,knop,meld){
   }catch(e){if(w)w.close();meld(r.titel+' kon niet worden geopend. Probeer het opnieuw.');}
   finally{knop.disabled=false;}
 }
+function docRij(r,meld,metSoort,metLink){
+  const knop=h('button',{type:'button',class:'bon-open','aria-label':r.titel+' openen'},r.foto?'Foto':'PDF');
+  knop.addEventListener('click',()=>docOpen(r,knop,meld));
+  const titel=metLink&&r.tx?h('button',{type:'button',class:'doc-titel','aria-label':r.titel+': alle documenten van deze transactie',onclick:()=>{state.doc.tx=r.tx;state.doc.txTerug=window.scrollY;render();window.scrollTo(0,0);}},r.titel):r.titel;
+  return h('tr',null,
+    h('td',{class:'num nm'},kort(toD(r.d))),
+    h('td',{class:'naam'},titel,metSoort?h('span',{class:'chip chip-gy doc-soort'},DOC_NAAM[r.soort]):null,r.sub?h('span',{class:'bon-sub'},r.sub):null),
+    h('td',{class:'num nm'},r.bedrag===null||r.bedrag===undefined?'–':eur2(r.bedrag),r.bedragNaam?h('span',{class:'bon-sub'},r.bedragNaam):null),
+    h('td',null,knop));
+}
+/* Alle documenten van één transactie: het meubel van inkoop tot verkoop. Andere jaren worden erbij gehaald, want inkoop en verkoop kunnen in verschillende jaren vallen. */
+function docTransactie(){
+  const D=state.doc,ditJaar=Number(vandaagNL().slice(0,4));let laadt=false;
+  for(let j=D.eerste||2026;j<=ditJaar;j++){if(!D.data[j]){laadt=true;laadDoc(j);}}
+  const rijen=[];for(const j in D.data)if(D.data[j].staat==='klaar')for(const r of D.data[j].rijen)if(r.tx===D.tx)rijen.push(r);
+  const VOLG=['inkoopbon','bewijs','contract','factuur','marge'];
+  rijen.sort((a,b)=>(VOLG.indexOf(a.soort)-VOLG.indexOf(b.soort))||(a.d<b.d?-1:1));
+  const ink=rijen.find(r=>r.soort==='inkoopbon'),vk=rijen.find(r=>r.soort==='factuur')||rijen.find(r=>r.soort==='marge')||rijen.find(r=>r.soort==='contract');
+  const dag=d=>kort(toD(d))+' '+String(d).slice(0,4);
+  const feit=(naam,tekst)=>h('div',{class:'doc-feit'},h('span',null,naam),h('b',null,tekst));
+  const fout=h('p',{class:'bk-meld fout',role:'status',hidden:true}),meld=x=>{fout.textContent=x||'';fout.hidden=!x;};
+  const terug=h('button',{type:'button',class:'doc-terug',onclick:()=>{const y=D.txTerug||0;D.tx=null;render();window.scrollTo(0,y);}},'‹ Alle documenten');
+  const naam=(vk&&vk.meubel)||(ink&&ink.meubel)||(rijen[0]&&rijen[0].meubel)||'Transactie';
+  return h('section',{class:'sec'},
+    terug,
+    h('h2',{class:'doc-tx-naam'},naam),
+    h('div',{class:'doc-feiten'},
+      ink?feit('Inkoop',[dag(ink.d),ink.bedrag!==null&&ink.bedrag!==undefined?eur2(ink.bedrag):null,ink.verkoper?'van '+ink.verkoper:null].filter(Boolean).join(' · ')):null,
+      vk?feit(vk.afb?'Afgeboekt':'Verkoop',[dag(vk.d),vk.afb||vk.omzet===null||vk.omzet===undefined?null:eur2(vk.omzet),vk.klant&&!vk.afb?'aan '+vk.klant:null].filter(Boolean).join(' · ')):null,
+      !vk&&ink&&!laadt?feit('Verkoop','geen verkoop gevonden'):null),
+    fout,
+    rijen.length?h('div',{class:'rol'},h('table',{class:'tbl bonnen doc'},
+      h('thead',null,h('tr',null,h('th',{scope:'col'},'Datum'),h('th',{scope:'col',class:'naam'},'Document'),h('th',{scope:'col'},'Bedrag'),h('th',{scope:'col'},h('span',{class:'vh'},'Openen')))),
+      h('tbody',null,rijen.map(r=>docRij(r,meld,true,false))))):h('p',{class:'leeg'},laadt?'De documenten worden opgehaald.':'Bij deze transactie zijn geen documenten gevonden.'),
+    h('p',{class:'afs-sub',style:'margin:14px 0 0'},laadt?'Andere jaren worden nog nagekeken op stukken van deze transactie.':rijen.length+(rijen.length===1?' document':' documenten')+' bij deze transactie, van inkoop tot verkoop.'));
+}
 function documentenScherm(){
   const D=state.doc,frag=document.createDocumentFragment(),ditJaar=Number(vandaagNL().slice(0,4));
   if(!D.jaar)D.jaar=ditJaar;
   const J=D.data[D.jaar];
   if(!J)laadDoc(D.jaar);
   const kies=j=>{D.jaar=j;D.gekozen=true;D.toon=100;render();};
+  if(D.tx){frag.append(docTransactie());return frag;}
   const pijl=(n,uit)=>h('button',{type:'button',class:'stap','aria-label':n<0?'Vorig jaar':'Volgend jaar',disabled:uit,onclick:()=>kies(D.jaar+n)},n<0?'‹':'›');
   frag.append(h('div',{class:'afs-kop'},h('p',{class:'pt'},String(D.jaar)),
     h('div',{class:'pt-knoppen'},pijl(-1,D.jaar<=(D.eerste||2026)),pijl(1,D.jaar>=ditJaar))));
@@ -1607,14 +1654,7 @@ function documentenScherm(){
     /* per maand verzameld: een kop per maand met het aantal, tik op de kop om de maand in of uit te klappen */
     const perMaand={};for(const r of past){const m=r.d.slice(0,7);(perMaand[m]=perMaand[m]||[]).push(r);}
     const maandNaam=m=>{const s=new Intl.DateTimeFormat('nl-NL',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(m+'-01T00:00:00Z'));return s.charAt(0).toUpperCase()+s.slice(1);};
-    const rij=r=>{
-      const knop=h('button',{type:'button',class:'bon-open','aria-label':r.titel+' openen'},r.foto?'Foto':'PDF');
-      knop.addEventListener('click',()=>docOpen(r,knop,meld));
-      return h('tr',null,
-        h('td',{class:'num nm'},kort(toD(r.d))),
-        h('td',{class:'naam'},r.titel,D.soort==='alles'?h('span',{class:'chip chip-gy doc-soort'},DOC_NAAM[r.soort]):null,r.sub?h('span',{class:'bon-sub'},r.sub):null),
-        h('td',{class:'num nm'},r.bedrag===null||r.bedrag===undefined?'–':eur2(r.bedrag),r.bedragNaam?h('span',{class:'bon-sub'},r.bedragNaam):null),
-        h('td',null,knop));};
+    const rij=r=>docRij(r,meld,D.soort==='alles',true);
     const rijen=[];let over=D.toon,rest=0;
     for(const m of Object.keys(perMaand).sort().reverse()){
       const lijstM=perMaand[m],sl=D.jaar+'|'+m,dicht=D.open[sl]===undefined?!woorden.length:!D.open[sl]; /* standaard ingeklapt; bij zoeken klappen de maanden met treffers open */
