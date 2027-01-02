@@ -1559,7 +1559,10 @@ async function laadDoc(jaar){
 }
 async function docOpen(r,knop,meld){
   if(!sb)return;
-  const w=window.open('','_blank'); /* meteen openen: na het wachten houdt de browser een nieuw venster tegen */
+  /* Een blad dat hier wordt opgemaakt (margeblad, oude inkoopbon) bestaat alleen in het geheugen van de browser.
+     Android toont zo'n pdf niet in een tabblad (wit scherm), dus daar wordt het bestand gedownload. */
+  const download=!!r.maak&&/Android/i.test(navigator.userAgent);
+  const w=download?null:window.open('','_blank'); /* meteen openen: na het wachten houdt de browser een nieuw venster tegen */
   knop.disabled=true;meld('');
   try{
     let url;
@@ -1567,6 +1570,12 @@ async function docOpen(r,knop,meld){
       if(!ND||!ND.blad)throw new Error('geen maker');
       const u8=await ND.blad(r.maak,r.bron,async(bucket,pad)=>{const x=await sb.storage.from(bucket).download(pad);if(x.error||!x.data)throw (x.error||new Error('weg'));return x.data.arrayBuffer();});
       url=URL.createObjectURL(new Blob([u8],{type:'application/pdf'}));setTimeout(()=>URL.revokeObjectURL(url),600000);
+      if(download){
+        const a=h('a',{href:url,download:String(r.titel||'Document').replace(/[\\/:*?"<>|]+/g,' ').trim()+'.pdf',style:'display:none'});
+        document.body.append(a);a.click();a.remove();
+        meld(r.titel+' is gedownload. Open het bestand via de melding van je telefoon of in Downloads.',true);
+        return;
+      }
     }else{
       const x=await sb.storage.from(r.bucket).createSignedUrl(r.pad,600);
       if(x.error||!x.data||!x.data.signedUrl)throw (x.error||new Error('geen link'));
@@ -1596,7 +1605,7 @@ function docTransactie(){
   const ink=rijen.find(r=>r.soort==='inkoopbon'),vk=rijen.find(r=>r.soort==='factuur')||rijen.find(r=>r.soort==='marge')||rijen.find(r=>r.soort==='contract');
   const dag=d=>kort(toD(d))+' '+String(d).slice(0,4);
   const feit=(naam,tekst)=>h('div',{class:'doc-feit'},h('span',null,naam),h('b',null,tekst));
-  const fout=h('p',{class:'bk-meld fout',role:'status',hidden:true}),meld=x=>{fout.textContent=x||'';fout.hidden=!x;};
+  const fout=h('p',{class:'bk-meld fout',role:'status',hidden:true}),meld=(x,goed)=>{fout.textContent=x||'';fout.hidden=!x;fout.className='bk-meld '+(goed?'goed':'fout');};
   const terug=h('button',{type:'button',class:'doc-terug',onclick:()=>{const y=D.txTerug||0;D.tx=null;render();window.scrollTo(0,y);}},'‹ Alle documenten');
   const naam=(vk&&vk.meubel)||(ink&&ink.meubel)||(rijen[0]&&rijen[0].meubel)||'Transactie';
   return h('section',{class:'sec'},
@@ -1633,7 +1642,7 @@ function documentenScherm(){
   const chips=h('div',{class:'doc-tegels',role:'group','aria-label':'Soort document'});
   const wis=h('button',{type:'button',class:'doc-wis',hidden:true},'Filters wissen');
   const lijst=h('div',{class:'doc-lijst'}),stand=h('span',{class:'regel num'}),fout=h('p',{class:'bk-meld fout',role:'status',hidden:true});
-  const meld=t=>{fout.textContent=t||'';fout.hidden=!t;};
+  const meld=(t,goed)=>{fout.textContent=t||'';fout.hidden=!t;fout.className='bk-meld '+(goed?'goed':'fout');};
   const vul=()=>{
     lijnen.textContent='';
     for(const l of [['beide','Beide'],['nieuw','Nieuw'],['tweedehands','Tweedehands']]){const n=l[0]==='beide'?heel.length:heel.filter(r=>r.lijn===l[0]).length;
