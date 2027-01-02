@@ -179,7 +179,10 @@ h2{font-size:16px;color:var(--gr);margin-bottom:20px;font-weight:500}
   <div class="top">
     <button class="btn-icon" onclick="bevestigUitloggen()" title="Uitloggen">←</button>
     <div class="nb-merk">Nijhof Brothers</div>
-    <span style="width:36px"></span>
+    <button class="btn-icon" id="volledig" type="button" title="Volledig scherm" aria-label="Volledig scherm" aria-pressed="false" style="visibility:hidden">
+      <svg id="volledig-aan" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4M15 7V3h-4M3 11v4h4M15 11v4h-4"/></svg>
+      <svg id="volledig-uit" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M7 3v4H3M11 3v4h4M7 15v-4H3M11 15v-4h4"/></svg>
+    </button>
   </div>
   <style>
     #screen-keuze.view.show{display:flex;flex-direction:column;height:100vh;height:100dvh}
@@ -994,6 +997,18 @@ async function doeLogin(){
   }
 }
 
+/* Volledig scherm: adresbalk en systeembalken weg, zodat de verkoopapp als een app aanvoelt. Alleen tonen waar de browser het kan (niet op iPhone). */
+(function(){
+  var k=document.getElementById('volledig'),el=document.documentElement;
+  var vraag=el.requestFullscreen||el.webkitRequestFullscreen,stop=document.exitFullscreen||document.webkitExitFullscreen;
+  if(!k||!vraag||!stop)return;
+  var aan=function(){return !!(document.fullscreenElement||document.webkitFullscreenElement);};
+  var toon=function(){var a=aan(),tekst=a?'Volledig scherm verlaten':'Volledig scherm';k.setAttribute('aria-pressed',String(a));k.setAttribute('aria-label',tekst);k.title=tekst;
+    document.getElementById('volledig-aan').style.display=a?'none':'';document.getElementById('volledig-uit').style.display=a?'':'none';};
+  k.style.visibility='visible';
+  k.addEventListener('click',function(){try{var p=aan()?stop.call(document):vraag.call(el,{navigationUI:'hide'});if(p&&p.catch)p.catch(function(){});}catch(e){}});
+  document.addEventListener('fullscreenchange',toon);document.addEventListener('webkitfullscreenchange',toon);
+})();
 function bevestigUitloggen(){
   if(!confirm('Uitloggen?'))return;
   localStorage.removeItem(AUTH_KEY);
