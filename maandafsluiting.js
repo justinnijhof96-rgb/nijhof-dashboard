@@ -391,6 +391,12 @@ async function laadLibs(){for(const l of LIBS)if(!window[l[0]])await laadScript(
 /* ---------- het dossier bouwen ----------
    o.data: het kwartaalgegevens (vastgesteld of actueel) · o.ctx: {vandaag, statusTekst} · o.haal(bucket, pad) -> Promise<ArrayBuffer>
    o.voortgang(tekst, gedaan, totaal) · o.libs (optioneel, voor tests) */
+/* Eén los blad opmaken (margeblad of inkoopbon), voor het scherm Documenten. */
+async function blad(soort,x,haal){
+  const libs=await laadLibs(),bron=soort==='marge'?x.item:x,fotos=[];
+  for(const pad of [bron&&bron.b1,bron&&bron.b2])if(pad){try{fotos.push(new Uint8Array(await haal('inkoop-bewijzen',pad)));}catch(e){}}
+  return soort==='marge'?margePdf(libs.jsPDF,x,fotos):inkoopbonPdf(libs.jsPDF,x,fotos).pdf;
+}
 async function bouw(o){
   const d=o.data,ctx=o.ctx||{},meld=o.voortgang||(()=>{});
   meld('Voorbereiden',0,1);
@@ -462,5 +468,5 @@ async function bouw(o){
   return {blob:blob,naam:mapNaam+'.zip',tel:tel,mislukt:mislukt,controle:ctl};
 }
 
-window.NBDossier={totalen:totalen,controle:controle,plan:plan,bouw:bouw,maandNaam:maandNaam,code:code,laatsteDag:laatsteDag,volgendeMaand:volgendeMaand,datum:datum,_bladen:bladen,_maakXlsx:maakXlsx};
+window.NBDossier={blad:blad,totalen:totalen,controle:controle,plan:plan,bouw:bouw,maandNaam:maandNaam,code:code,laatsteDag:laatsteDag,volgendeMaand:volgendeMaand,datum:datum,_bladen:bladen,_maakXlsx:maakXlsx};
 })();
