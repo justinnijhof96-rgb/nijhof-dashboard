@@ -1,4 +1,4 @@
-/* Maand afsluiten: totalen, controlelijst en het dossier voor de boekhouder (Excel, PDF's, originele stukken in één ZIP).
+/* Kwartaal afsluiten: totalen, controlelijst en het dossier voor de boekhouder (Excel, PDF's, originele stukken in één ZIP).
    Hoort bij financieel.html (#afsluiten). Rekent niets zelf uit wat de database al weet: bedragen komen uit fin_maand.
    Gebruikt JSZip en jsPDF; die worden pas geladen als er een dossier gebouwd wordt. */
 (function(){
@@ -11,9 +11,12 @@ const num=x=>{const n=Number(x);return isNaN(n)?0:n;};
 const nf2=new Intl.NumberFormat('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
 const eur=v=>{const n=Number(v);return v==null||isNaN(n)?'–':(n<0?'-':'')+'€ '+nf2.format(Math.abs(n));};
 const datum=iso=>{if(!iso)return '';const p=String(iso).slice(0,10).split('-');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:String(iso);};
-const maandNaam=iso=>{const p=String(iso).slice(0,10).split('-');return MAANDEN[Number(p[1])-1]+' '+p[0];};
-const laatsteDag=iso=>{const p=String(iso).slice(0,10).split('-').map(Number);return new Date(Date.UTC(p[0],p[1],0)).toISOString().slice(0,10);};
-const volgendeMaand=iso=>{const p=String(iso).slice(0,10).split('-').map(Number);return new Date(Date.UTC(p[0],p[1],1)).toISOString().slice(0,10);};
+/* De periode is een kwartaal; 'maand' in de gegevens is de eerste dag ervan. */
+const kwartaalNr=iso=>Math.floor((Number(String(iso).slice(5,7))-1)/3)+1;
+const maandNaam=iso=>'kwartaal '+kwartaalNr(iso)+' '+String(iso).slice(0,4);
+const code=iso=>String(iso).slice(0,4)+'-K'+kwartaalNr(iso);
+const laatsteDag=iso=>{const p=String(iso).slice(0,10).split('-').map(Number);return new Date(Date.UTC(p[0],p[1]+2,0)).toISOString().slice(0,10);};
+const volgendeMaand=iso=>{const p=String(iso).slice(0,10).split('-').map(Number);return new Date(Date.UTC(p[0],p[1]+2,1)).toISOString().slice(0,10);};
 const isMarge=v=>v.lijn==='tweedehands';
 const echt=v=>v.soort==='verkoop';
 
@@ -41,8 +44,8 @@ function controle(d,ctx){
   const maand=String(d.maand).slice(0,10),eind=laatsteDag(maand),vandaag=ctx&&ctx.vandaag?String(ctx.vandaag).slice(0,10):'';
   const voeg=(code,ernst,titel,uitleg,regels)=>{if(regels===true||(regels&&regels.length))uit.push({code:code,ernst:ernst,titel:titel,uitleg:uitleg,regels:regels===true?[]:regels});};
   const rv=v=>({t:[v.factuur,v.product].filter(Boolean).join(' · ')||'Verkoop',d:v.d,b:v.omzet});
-  if(vandaag&&vandaag<=eind)voeg('maand_loopt','letop','De maand is nog niet afgelopen','Er kunnen nog verkopen, bonnen en bankregels bijkomen. Vaststellen kan vanaf '+datum(volgendeMaand(maand))+'.',true);
-  if(maand<START)voeg('voor_start','letop','Deze maand ligt voor de start op 1 januari 2027','De gegevens van voor de start zijn niet volledig. Gebruik deze maand om te oefenen of als losse aanvulling.',true);
+  if(vandaag&&vandaag<=eind)voeg('maand_loopt','letop','Het kwartaal is nog niet afgelopen','Er kunnen nog verkopen, bonnen en bankregels bijkomen. Vaststellen kan vanaf '+datum(volgendeMaand(maand))+'.',true);
+  if(maand<START)voeg('voor_start','letop','Dit kwartaal ligt voor de start op 1 januari 2027','De gegevens van voor de start zijn niet volledig. Gebruik dit kwartaal om te oefenen of als losse aanvulling.',true);
   voeg('verkoop_zonder_factuur','mist','Verkoop zonder factuur','Van deze verkopen is geen factuur als PDF gevonden. Maak de factuur opnieuw aan in de verkoop-app.',
     V.filter(v=>echt(v)&&v.bron==='verkoop-app'&&!v.fpdf).map(rv));
   voeg('webshop_zonder_factuur','mist','Webshopbestelling zonder factuur','Voor deze bestellingen is nog geen factuur gemaakt in Growth OS.',
@@ -63,14 +66,14 @@ function controle(d,ctx){
     K.filter(k=>k.bedrag==null).map(k=>({t:[k.winkel,k.oms].filter(Boolean).join(' · ')||'Kosten',d:k.d,b:null})));
   voeg('factuur_zonder_btw','letop','Factuur zonder btw','Op deze facturen staat geen btw. Komt de factuur uit het buitenland, dan moet de btw mogelijk verlegd worden. Laat de boekhouder dit beoordelen.',
     K.filter(k=>k.soort==='factuur'&&num(k.bedrag)>0&&num(k.btw21)===0&&num(k.btw9)===0).map(k=>({t:[k.winkel,k.nr?'nr. '+k.nr:''].filter(Boolean).join(' · ')||'Factuur',d:k.d,b:k.bedrag})));
-  if(!B.length&&!A.length)voeg('bank_geen','mist','Geen bankbestand voor deze maand','Upload het bankbestand van deze maand onder Boekhouding. Dan ziet de boekhouder welke betaling bij welk stuk hoort.',true);
+  if(!B.length&&!A.length)voeg('bank_geen','mist','Geen bankbestand voor dit kwartaal','Upload het bankbestand van dit kwartaal onder Boekhouding. Dan ziet de boekhouder welke betaling bij welk stuk hoort.',true);
   else{
     const tot=A.reduce((m,a)=>a.tot&&String(a.tot)>m?String(a.tot).slice(0,10):m,'');
-    if(tot&&tot<eind&&(!vandaag||vandaag>eind))voeg('bank_onvolledig','mist','Bankbestand loopt niet tot het einde van de maand','De bankregels lopen tot en met '+datum(tot)+'. Upload een bestand dat de hele maand dekt.',true);
+    if(tot&&tot<eind&&(!vandaag||vandaag>eind))voeg('bank_onvolledig','mist','Bankbestand loopt niet tot het einde van het kwartaal','De bankregels lopen tot en met '+datum(tot)+'. Upload een bestand dat het hele kwartaal dekt.',true);
     voeg('bank_open','letop','Bankregels zonder stuk','Deze regels staan onder Boekhouding nog op Nog doen.',
       B.filter(b=>b.status==='open'||b.status==='voorstel').map(b=>({t:[b.naam,b.oms].filter(Boolean).join(' · ')||'Bankregel',d:b.d,b:b.bedrag})));
   }
-  voeg('open_bedrag','letop','Verkoop nog niet helemaal betaald','Deze klanten hebben nog een bedrag openstaan. De verkoop telt al helemaal mee in deze maand.',
+  voeg('open_bedrag','letop','Verkoop nog niet helemaal betaald','Deze klanten hebben nog een bedrag openstaan. De verkoop telt al helemaal mee in dit kwartaal.',
     V.filter(v=>echt(v)&&num(v.open)>0).map(v=>({t:[v.factuur,v.klant||v.product].filter(Boolean).join(' · '),d:v.d,b:v.open})));
   return uit;
 }
@@ -185,21 +188,21 @@ function bladen(d,ctx,P,ctl){
   ov.push([],[cK('Inkoop en kosten'),cK('Aantal'),cK('Bedrag'),cK('Zonder btw'),cK('Btw 9%'),cK('Btw 21%')],
     ['Kostenbonnen en facturen',T.kosten.n,cE(T.kosten.bedrag),cE(T.kosten.zonder),cE(T.kosten.btw9),cE(T.kosten.btw21)],
     ['Ingekochte meubels (tweedehands)',T.inkopen.n,cE(T.inkopen.bedrag),cE(T.inkopen.bedrag)],
-    [],[cK('Btw in deze maand'),cK(''),cK('Bedrag')],
+    [],[cK('Btw in dit kwartaal'),cK(''),cK('Bedrag')],
     ['Af te dragen over de marge (tweedehands)',null,cE(T.th.btw)],
     ['Af te dragen over verkoop nieuw (21%)',null,cE(r2(T.nw.btw+T.terug.btw))],
     ['Voorbelasting op kosten (9% en 21%)',null,cE(r2(T.kosten.btw9+T.kosten.btw21))],
     [],[cK('Bank'),cK('Regels'),cK('Bij'),cK('Af'),cK('Nog zonder stuk')],
-    [T.bank.n?'Bankregels in deze maand':'Geen bankbestand ingelezen voor deze maand',T.bank.n,cE(T.bank.bij),cE(T.bank.af),T.bank.open],
+    [T.bank.n?'Bankregels in dit kwartaal':'Geen bankbestand ingelezen voor dit kwartaal',T.bank.n,cE(T.bank.bij),cE(T.bank.af),T.bank.open],
     [],[cK('Aandachtspunten'),cK('Aantal'),cK('Toelichting')]);
   if(!ctl.length)ov.push(['Geen aandachtspunten: alle stukken zijn aanwezig.']);
   for(const c of ctl){ov.push([c.titel,c.regels.length||null,c.uitleg]);for(const r of c.regels)ov.push(['   '+(r.d?datum(r.d)+'  ':'')+r.t,null,r.b==null?null:cE(r.b)]);}
   ov.push([],[cV('Toelichting bij de bladen')],
     ['Inkoop en kosten: kolom A t/m J zijn de vaste kolommen. Btw 9% en btw 21% zijn de btw-bedragen van de bon. Btw 0% is het bedrag waar geen btw op zit.'],
     ['Bij een verkocht tweedehands meubel staat in kolom D de inkoopbon, in kolom E de margefactuur en in kolom J de btw over de marge (21/121 van verkoop min inkoop).'],
-    ['Verkopen: alle verkopen van de maand, met bij tweedehands de inkoopgegevens en bij nieuw de btw van 21%.'],
+    ['Verkopen: alle verkopen van het kwartaal, met bij tweedehands de inkoopgegevens en bij nieuw de btw van 21%.'],
     ['Kolom Bestand verwijst naar het stuk in de mappen van dit dossier.'],
-    ['De btw-regels hierboven zijn een telling van deze maand, geen aangifte.']);
+    ['De btw-regels hierboven zijn een telling van dit kwartaal, geen aangifte.']);
   /* 2. Inkoop en kosten */
   const kop=['Datum','Naam winkel','Omschrijving','Factuurnummer','Factuurnummer margefactuur','Bedrag','Btw inkoop 0%','Btw inkoop 9%','Btw inkoop 21%','Btw marge 21% van winstmarge','Soort','Betaald met','Bestand','Let op'];
   const ik=[kop.map(cK)];
@@ -318,7 +321,7 @@ function fotoPagina(T,u8,bijschrift){
   }catch(e){return false;}
 }
 function overzichtPdf(jsPDF,d,ctx,ctl,inhoud){
-  const T=nieuwPdf(jsPDF,'Maandoverzicht '+maandNaam(d.maand),BEDRIJF.naam+'. '+(ctx.statusTekst||'')),t=totalen(d);
+  const T=nieuwPdf(jsPDF,'Overzicht '+maandNaam(d.maand),BEDRIJF.naam+'. '+(ctx.statusTekst||'')),t=totalen(d);
   T.kopje('Verkopen');
   const vr=[['Tweedehands (margeregeling)',t.th.n,eur(t.th.omzet),eur(t.th.inkoop),eur(t.th.btw),eur(t.th.winst)],['Nieuw (21% btw)',t.nw.n,eur(t.nw.omzet),eur(t.nw.inkoop),eur(t.nw.btw),eur(t.nw.winst)]];
   if(t.terug.n)vr.push(['Terugbetalingen webshop',t.terug.n,eur(t.terug.bedrag),'',eur(t.terug.btw),'']);
@@ -328,21 +331,21 @@ function overzichtPdf(jsPDF,d,ctx,ctl,inhoud){
   T.kopje('Inkoop en kosten');
   T.tabel([{t:'',w:62},{t:'Aantal',w:16,r:1},{t:'Bedrag',w:27,r:1},{t:'Zonder btw',w:25,r:1},{t:'Btw 9%',w:24,r:1},{t:'Btw 21%',w:26,r:1}],
     [['Kostenbonnen en facturen',t.kosten.n,eur(t.kosten.bedrag),eur(t.kosten.zonder),eur(t.kosten.btw9),eur(t.kosten.btw21)],['Ingekochte meubels (tweedehands)',t.inkopen.n,eur(t.inkopen.bedrag),eur(t.inkopen.bedrag),'','']]);
-  T.kopje('Btw in deze maand');
+  T.kopje('Btw in dit kwartaal');
   T.rij('Af te dragen over de marge (tweedehands)',eur(t.th.btw),{rechts:1});
   T.rij('Af te dragen over verkoop nieuw (21%)',eur(r2(t.nw.btw+t.terug.btw)),{rechts:1});
   T.rij('Voorbelasting op kosten (9% en 21%)',eur(r2(t.kosten.btw9+t.kosten.btw21)),{rechts:1});
-  T.alinea('Dit is een telling van de stukken in deze maand, geen aangifte.',{klein:1,grijs:1});
+  T.alinea('Dit is een telling van de stukken in dit kwartaal, geen aangifte.',{klein:1,grijs:1});
   T.kopje('Bank');
-  if(t.bank.n){T.rij('Bankregels in deze maand',String(t.bank.n),{rechts:1});T.rij('Bijgeschreven',eur(t.bank.bij),{rechts:1});T.rij('Afgeschreven',eur(t.bank.af),{rechts:1});T.rij('Regels nog zonder stuk',String(t.bank.open),{rechts:1});}
-  else T.alinea('Voor deze maand is geen bankbestand ingelezen.');
+  if(t.bank.n){T.rij('Bankregels in dit kwartaal',String(t.bank.n),{rechts:1});T.rij('Bijgeschreven',eur(t.bank.bij),{rechts:1});T.rij('Afgeschreven',eur(t.bank.af),{rechts:1});T.rij('Regels nog zonder stuk',String(t.bank.open),{rechts:1});}
+  else T.alinea('Voor dit kwartaal is geen bankbestand ingelezen.');
   T.kopje('Aandachtspunten');
   if(!ctl.length)T.alinea('Geen aandachtspunten: alle stukken zijn aanwezig.');
   for(const c of ctl){T.ruimte(14);T.alinea((c.regels.length?c.regels.length+' × ':'')+c.titel,{vet:1});T.alinea(c.uitleg,{grijs:1,klein:1});
     for(const r of c.regels)T.alinea('•  '+(r.d?datum(r.d)+'   ':'')+r.t+(r.b==null?'':'   '+eur(r.b)),{x:19,breed:174,klein:1});}
   T.kopje('In dit dossier');
   T.tabel([{t:'Onderdeel',w:120},{t:'Aantal',w:60,r:1}],inhoud.map(i=>[i.naam,i.tekst]));
-  return T.klaar('Maandoverzicht '+maandNaam(d.maand)+' · '+BEDRIJF.naam);
+  return T.klaar('Overzicht '+maandNaam(d.maand)+' · '+BEDRIJF.naam);
 }
 const betaaldTekst=m=>m==='contant'?'Contant':m==='pin'?'Pin':m==='bank'?'Bank':m==='tikkie'?'Tikkie':'-';
 function inkoopbonPdf(jsPDF,i,fotos){
@@ -386,14 +389,14 @@ function laadScript(src){return new Promise((ok,fout)=>{const s=document.createE
 async function laadLibs(){for(const l of LIBS)if(!window[l[0]])await laadScript(l[1]);return {JSZip:window.JSZip,jsPDF:window.jspdf.jsPDF};}
 
 /* ---------- het dossier bouwen ----------
-   o.data: de maandgegevens (vastgesteld of actueel) · o.ctx: {vandaag, statusTekst} · o.haal(bucket, pad) -> Promise<ArrayBuffer>
+   o.data: het kwartaalgegevens (vastgesteld of actueel) · o.ctx: {vandaag, statusTekst} · o.haal(bucket, pad) -> Promise<ArrayBuffer>
    o.voortgang(tekst, gedaan, totaal) · o.libs (optioneel, voor tests) */
 async function bouw(o){
   const d=o.data,ctx=o.ctx||{},meld=o.voortgang||(()=>{});
   meld('Voorbereiden',0,1);
   const libs=o.libs||await laadLibs(),JSZip=libs.JSZip,jsPDF=libs.jsPDF;
   const P=plan(d),ctl=controle(d,ctx),mislukt=[];
-  const mapNaam='Dossier '+String(d.maand).slice(0,7)+' '+veilig((o.org&&o.org.naam)||'Nijhof Brothers',40);
+  const mapNaam='Dossier '+code(d.maand)+' '+veilig((o.org&&o.org.naam)||'Nijhof Brothers',40);
   const zip=new JSZip(),root=zip.folder(mapNaam);
   /* alles wat uit de opslag moet komen, elk bestand één keer */
   const nodig={};const vraag=(bucket,pad)=>{if(pad)nodig[bucket+'|'+pad]={bucket:bucket,pad:pad};};
@@ -451,5 +454,5 @@ async function bouw(o){
   return {blob:blob,naam:mapNaam+'.zip',tel:tel,mislukt:mislukt,controle:ctl};
 }
 
-window.NBDossier={totalen:totalen,controle:controle,plan:plan,bouw:bouw,maandNaam:maandNaam,laatsteDag:laatsteDag,volgendeMaand:volgendeMaand,datum:datum,_bladen:bladen,_maakXlsx:maakXlsx};
+window.NBDossier={totalen:totalen,controle:controle,plan:plan,bouw:bouw,maandNaam:maandNaam,code:code,laatsteDag:laatsteDag,volgendeMaand:volgendeMaand,datum:datum,_bladen:bladen,_maakXlsx:maakXlsx};
 })();

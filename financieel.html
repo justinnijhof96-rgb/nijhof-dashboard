@@ -174,7 +174,7 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
       </a>
       <a class="side-link" href="#afsluiten" id="nav-afsluiten">
         <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="12" rx="2"/><path d="M2.5 7.5h13M6 2v3M12 2v3M6.3 11.6l1.9 1.9 3.6-3.8"/></svg>
-        Maand afsluiten
+        Kwartaal afsluiten
       </a>
     </div>
   </nav>
@@ -472,7 +472,7 @@ details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px
       <li><b>Vaste lasten</b> zijn de terugkerende lasten uit je huidige dashboard.</li>
       <li><b>Verwacht</b> is wat er al is plus de resterende dagen keer het daggemiddelde van de laatste 8 weken.</li>
       <li><b>Dag</b> is één kalenderdag (Nederlandse tijd). <b>Week</b> loopt van maandag tot en met zondag. Tweedehands is alles onder de margeregeling, nieuw is alles met 21% btw.</li>
-      <li><b>Maand afsluiten</b>: vaststellen legt de cijfers van die maand vast. Het dossier voor de boekhouder wordt daarna steeds uit die vastgelegde cijfers gemaakt, tot je de maand heropent.</li>
+      <li><b>Kwartaal afsluiten</b>: vaststellen legt de cijfers van dat kwartaal vast. Het dossier voor de boekhouder wordt daarna steeds uit die vastgelegde cijfers gemaakt, tot je het kwartaal heropent.</li>
       <li><b>Boekhouding</b>: elke regel van de bank hoort bij een stuk met precies hetzelfde bedrag, of heeft geen bon nodig. Wat overblijft staat onder Nog doen.</li>
       <li><b>Nieuw</b> telt ook webshopbestellingen en handmatige verkopen uit Growth OS mee, op de besteldatum en voor het hele orderbedrag. Inkoop is daar de inkoopprijs plus transport naar de loods.</li>
     </ul>
@@ -481,7 +481,7 @@ details summary{cursor:pointer;color:var(--or-tekst);font-weight:600;padding:6px
 
 </div>
 
-<script src="maandafsluiting.js?v=3"></script>
+<script src="maandafsluiting.js?v=4"></script>
 <script>
 (function(){
 'use strict';
@@ -1210,7 +1210,7 @@ function render(){
     app.append(laatste(lijn));
   }
   for(const v of ['overzicht','nieuw','voorraad-nieuw','tweedehands','voorraad','administratie','betalingen','boekhouding','afsluiten']){const a=document.getElementById('nav-'+v);if(state.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
-  const kop=state.view==='overzicht'?['Overzicht','']:isAdm?['Administratie','bonnen en facturen']:isBet?['Betalingen','Tikkie']:isBoek?['Boekhouding','bank en stukken']:isAfs?['Maand afsluiten','dossier voor de boekhouder']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
+  const kop=state.view==='overzicht'?['Overzicht','']:isAdm?['Administratie','bonnen en facturen']:isBet?['Betalingen','Tikkie']:isBoek?['Boekhouding','bank en stukken']:isAfs?['Kwartaal afsluiten','dossier voor de boekhouder']:isVr?['Voorraad',LIJNEN[vrLijn].naam]:[LIJNEN[state.view].naam,LIJNEN[state.view].regime];
   document.getElementById('pagina-titel').textContent=kop[0];
   const pc=document.getElementById('pagina-chip');pc.hidden=!kop[1];pc.textContent=kop[1];
   for(const p of PERIODEN)document.getElementById('p-'+p).setAttribute('aria-pressed',String(state.periode===p));
@@ -1359,12 +1359,13 @@ async function boekBeslis(id,actie,gegevens){
     S.melding={soort:'fout',tekst:boekFout(e,'Opslaan is niet gelukt. Probeer het opnieuw.')};
   }finally{S.bezig=null;hertekenBk();}
 }
-/* ---------- Maand afsluiten: controleren, vaststellen en het dossier naar de boekhouder ---------- */
+/* ---------- Kwartaal afsluiten: controleren, vaststellen en het dossier naar de boekhouder ---------- */
 const ND=window.NBDossier||null;
 let afLaadt=null;
-function afVorigeMaand(){const p=vandaagNL().split('-').map(Number);return toS(Date.UTC(p[0],p[1]-2,1));}
-function afSchuif(iso,n){const p=iso.split('-').map(Number);return toS(Date.UTC(p[0],p[1]-1+n,1));}
-function afNaam(iso){const p=iso.split('-').map(Number);return MAANDEN[p[1]-1]+' '+p[0];}
+function afKwStart(iso){const p=iso.split('-').map(Number);return toS(Date.UTC(p[0],Math.floor((p[1]-1)/3)*3,1));}
+function afVorigeMaand(){return afSchuif(afKwStart(vandaagNL()),-1);}
+function afSchuif(iso,n){const p=iso.split('-').map(Number);return toS(Date.UTC(p[0],p[1]-1+3*n,1));}
+function afNaam(iso){return ND?ND.maandNaam(iso):iso;}
 function afHoofd(s){return s.charAt(0).toUpperCase()+s.slice(1);}
 function afDag(iso,metTijd){try{return new Intl.DateTimeFormat('nl-NL',Object.assign({timeZone:'Europe/Amsterdam',day:'numeric',month:'long',year:'numeric'},metTijd?{hour:'2-digit',minute:'2-digit'}:{})).format(new Date(iso));}catch(e){return '';}}
 function afJ(){const A=state.af;return A.data&&A.data.maand===A.maand?A.data:null;}
@@ -1406,7 +1407,7 @@ function afOpslaanAls(blob,naam){
   const url=URL.createObjectURL(blob),a=h('a',{href:url,download:naam,style:'display:none'});
   document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url);},4000);
 }
-function afZipNaam(J){return 'Dossier '+String(J.maand).slice(0,7)+' '+((J.org&&J.org.naam)||'Nijhof Brothers')+'.zip';}
+function afZipNaam(J){return 'Dossier '+ND.code(J.maand)+' '+((J.org&&J.org.naam)||'Nijhof Brothers')+'.zip';}
 async function afDownload(){
   const A=state.af,J=afJ();if(!J||A.bezig||!ND||!sb)return;
   const c=afKern(J);
@@ -1420,14 +1421,14 @@ async function afDownload(){
     }else{const u=await afBouw(J,c);blob=u.blob;naam=u.naam;mis=u.mislukt.length;}
     afOpslaanAls(blob,naam);
     A.melding=mis?{soort:'',tekst:'Het dossier is gedownload, maar '+mis+(mis===1?' stuk kon':' stukken konden')+' niet worden opgehaald. Ze staan in het overzicht genoemd.'}
-      :{soort:'goed',tekst:(c.status==='open'?'Het proefdossier is gedownload. De maand is nog niet vastgesteld en er is niets verstuurd.':'Het dossier is gedownload.')};
+      :{soort:'goed',tekst:(c.status==='open'?'Het proefdossier is gedownload. Het kwartaal is nog niet vastgesteld en er is niets verstuurd.':'Het dossier is gedownload.')};
   }catch(e){A.melding={soort:'fout',tekst:boekFout(e,'Het dossier kon niet worden gemaakt. Probeer het opnieuw.')};}
   finally{A.bezig=null;hertekenBk();}
 }
 /* De ene knop: vaststellen (als dat nog niet is gedaan), dossier bouwen en bewaren, mail naar de boekhouder. */
 async function afVerstuur(){
   const A=state.af;let J=afJ();if(!J||A.bezig||!ND||!sb)return;
-  A.vraag=null;A.melding=null;A.bezig={tekst:'Maand vaststellen',pct:null};hertekenBk();
+  A.vraag=null;A.melding=null;A.bezig={tekst:'Kwartaal vaststellen',pct:null};hertekenBk();
   let stap='vaststellen';
   try{
     let c=afKern(J);
@@ -1436,7 +1437,7 @@ async function afVerstuur(){
     if(!c.afs.zip_pad){
       const u=await afBouw(J,c);
       A.bezig={tekst:'Dossier bewaren',pct:null};afToonBezig();
-      const pad=J.org.id+'/'+A.maand.slice(0,7)+'/dossier-'+A.maand.slice(0,7)+'.zip';
+      const pad=J.org.id+'/'+ND.code(A.maand)+'/dossier-'+ND.code(A.maand)+'.zip';
       const up=await sb.storage.from('boekhouding').upload(pad,u.blob,{contentType:'application/zip',upsert:true});
       if(up.error)throw up.error;
       const r=await sb.rpc('fin_maand_dossier',{p_maand:A.maand,p_pad:pad,p_bytes:u.blob.size});if(r.error)throw r.error;afZet(r.data);
@@ -1447,7 +1448,7 @@ async function afVerstuur(){
     if(m.error||!m.data||!m.data.ok)throw new Error(m.data&&typeof m.data.fout==='string'?m.data.fout:'');
     await afVers();
   }catch(e){
-    const basis=stap==='vaststellen'?'Vaststellen is niet gelukt. Er is niets verstuurd.':stap==='dossier'?'De maand is vastgesteld, maar het dossier kon niet worden gemaakt. Er is niets verstuurd.':'Het dossier staat klaar, maar de mail is niet verstuurd.';
+    const basis=stap==='vaststellen'?'Vaststellen is niet gelukt. Er is niets verstuurd.':stap==='dossier'?'Het kwartaal is vastgesteld, maar het dossier kon niet worden gemaakt. Er is niets verstuurd.':'Het dossier staat klaar, maar de mail is niet verstuurd.';
     A.melding={soort:'fout',tekst:boekFout(e,basis+' Probeer het opnieuw.')};
     try{await afVers();}catch(e2){}
   }finally{A.bezig=null;hertekenBk();}
@@ -1471,25 +1472,25 @@ async function afBewaarEmail(){
 function afsluitenScherm(){
   const A=state.af,frag=document.createDocumentFragment();
   if(!A.maand)A.maand=afVorigeMaand();
-  const J=afJ(),huidige=vandaagNL().slice(0,7)+'-01';
+  const J=afJ(),huidige=afKwStart(vandaagNL());
   const eerste=A.data&&A.data.eerste?String(A.data.eerste).slice(0,10):'2026-01-01';
   const kies=m=>{if(A.bezig||m===A.maand)return;A.maand=m;A.staat='laden';A.melding=null;A.vraag=null;A.emailOpen=false;render();};
   const standVan=m=>{const x=A.data&&Array.isArray(A.data.maanden)?A.data.maanden.find(y=>String(y.maand).slice(0,10)===m):null;return x?x.status:'open';};
   if(!ND){frag.append(h('section',{class:'sec'},h('p',{class:'leeg',style:'padding-top:0'},'Dit onderdeel kon niet worden geladen. Laad de pagina opnieuw.')));return frag;}
 
   /* maand kiezen */
-  const pijlKnop=(richting,uit)=>h('button',{type:'button',class:'stap','aria-label':richting<0?'Vorige maand':'Volgende maand',disabled:uit||!!A.bezig,onclick:()=>kies(afSchuif(A.maand,richting))},richting<0?'‹':'›');
+  const pijlKnop=(richting,uit)=>h('button',{type:'button',class:'stap','aria-label':richting<0?'Vorig kwartaal':'Volgend kwartaal',disabled:uit||!!A.bezig,onclick:()=>kies(afSchuif(A.maand,richting))},richting<0?'‹':'›');
   const c=J?afKern(J):null;
   const chip=!c?null:c.status==='verstuurd'?h('span',{class:'chip chip-gn'},'Verstuurd'):c.status==='vastgesteld'?h('span',{class:'chip chip-or'},'Vastgesteld'):c.loopt?h('span',{class:'chip chip-gy'},'Loopt nog'):h('span',{class:'chip chip-gy'},'Open');
   frag.append(h('div',{class:'afs-kop'},h('p',{class:'pt'},afHoofd(afNaam(A.maand)),chip),
     h('div',{class:'pt-knoppen'},pijlKnop(-1,A.maand<=eerste),pijlKnop(1,A.maand>=huidige))));
-  const rij=[];for(let i=11;i>=0;i--){const m=afSchuif(huidige,-i);if(m<eerste)continue;const st=standVan(m);
+  const rij=[];for(let i=7;i>=0;i--){const m=afSchuif(huidige,-i);if(m<eerste)continue;const st=standVan(m);
     rij.push(h('button',{type:'button',class:'afs-mnd'+(st==='verstuurd'?' weg':st==='vastgesteld'?' vast':''),'aria-pressed':String(m===A.maand),disabled:!!A.bezig,
-      'aria-label':afNaam(m)+', '+(st==='verstuurd'?'verstuurd':st==='vastgesteld'?'vastgesteld':'open'),onclick:()=>kies(m)},h('i',{'aria-hidden':'true'}),MND[Number(m.slice(5,7))-1]+(m.slice(0,4)!==huidige.slice(0,4)?" '"+m.slice(2,4):'')));}
-  if(rij.length>1)frag.append(h('div',{class:'afs-maanden',role:'group','aria-label':'Maand kiezen'},rij));
+      'aria-label':afNaam(m)+', '+(st==='verstuurd'?'verstuurd':st==='vastgesteld'?'vastgesteld':'open'),onclick:()=>kies(m)},h('i',{'aria-hidden':'true'}),'K'+(Math.floor((Number(m.slice(5,7))-1)/3)+1)+" '"+m.slice(2,4)));}
+  if(rij.length>1)frag.append(h('div',{class:'afs-maanden',role:'group','aria-label':'Kwartaal kiezen'},rij));
 
   if(!J){
-    if(A.staat==='fout')frag.append(h('section',{class:'sec'},h('p',{class:'leeg',style:'padding-top:0'},'De gegevens van deze maand konden niet worden opgehaald.'),
+    if(A.staat==='fout')frag.append(h('section',{class:'sec'},h('p',{class:'leeg',style:'padding-top:0'},'De gegevens van dit kwartaal konden niet worden opgehaald.'),
       h('button',{type:'button',class:'btn btn-or',style:'margin-top:10px',onclick:()=>{A.staat='laden';render();}},'Opnieuw proberen')));
     else{frag.append(h('section',{class:'sec'},h('p',{class:'leeg',style:'padding-top:0'},'De gegevens van '+afNaam(A.maand)+' worden opgehaald.')));if(afLaadt!==A.maand)Promise.resolve().then(laadMaand);}
     return frag;
@@ -1515,18 +1516,18 @@ function afsluitenScherm(){
       kaart.querySelector('.afs-klaar svg').append(sv('path',{d:'M4 10.5l4 4 8-9'}));
       kaart.append(h('div',{class:'afs-knoppen'},knopDownload('Dossier downloaden'),
         h('button',{type:'button',class:'btn btn-wt',onclick:()=>{A.vraag='opnieuw';A.melding=null;hertekenBk();}},'Opnieuw versturen'),
-        h('button',{type:'button',class:'lnk',onclick:()=>{A.vraag='heropen';A.melding=null;hertekenBk();}},'Maand heropenen')));
+        h('button',{type:'button',class:'lnk',onclick:()=>{A.vraag='heropen';A.melding=null;hertekenBk();}},'Kwartaal heropenen')));
     }else if(c.status==='vastgesteld'){
       kaart.append(h('p',{class:'afs-tekst'},afHoofd(naam)+' is vastgesteld'),
         h('p',{class:'afs-sub'},'De cijfers liggen vast sinds '+afDag(c.afs.vastgesteld_op,true)+'. Het dossier is nog niet naar de boekhouder gestuurd.'),
         h('div',{class:'afs-knoppen'},h('button',{type:'button',class:'btn btn-or afs-hoofd',disabled:!adres,onclick:()=>{A.vraag='verstuur';A.melding=null;hertekenBk();}},'Versturen naar boekhouder'),
-          knopDownload('Dossier downloaden'),h('button',{type:'button',class:'lnk',onclick:()=>{A.vraag='heropen';A.melding=null;hertekenBk();}},'Maand heropenen')));
+          knopDownload('Dossier downloaden'),h('button',{type:'button',class:'lnk',onclick:()=>{A.vraag='heropen';A.melding=null;hertekenBk();}},'Kwartaal heropenen')));
       if(!adres)kaart.append(h('p',{class:'afs-reden'},'Vul hieronder eerst het e-mailadres van je boekhouder in.'));
     }else{
       kaart.append(h('p',{class:'afs-tekst'},c.loopt?afHoofd(naam)+' loopt nog':nMist?afHoofd(naam)+' is klaar om af te sluiten, met '+stuks(nMist,'open punt','open punten'):afHoofd(naam)+' is compleet'),
         h('p',{class:'afs-sub'},c.loopt?'Je kunt alvast kijken wat er in het dossier komt en een proefdossier downloaden. Afsluiten kan vanaf '+afDag(ND.volgendeMaand(A.maand))+'.'
           :nMist?'Je kunt nu afsluiten: de open punten komen dan in het overzicht voor de boekhouder te staan. Of los ze eerst op, ze staan onderaan deze pagina.'
-          :'Alle stukken zijn aanwezig. Met één knop stel je de maand vast en gaat het dossier naar je boekhouder.'),
+          :'Alle stukken zijn aanwezig. Met één knop stel je het kwartaal vast en gaat het dossier naar je boekhouder.'),
         h('div',{class:'afs-knoppen'},h('button',{type:'button',class:'btn btn-or afs-hoofd',disabled:c.loopt||!adres,onclick:()=>{A.vraag='verstuur';A.melding=null;hertekenBk();}},'Vaststellen en versturen'),
           knopDownload('Proefdossier downloaden'),
           c.loopt?null:h('button',{type:'button',class:'lnk',onclick:()=>{A.vraag='vaststel';A.melding=null;hertekenBk();}},'Alleen vaststellen')));
@@ -1537,8 +1538,8 @@ function afsluitenScherm(){
       h('div',{class:'afs-knoppen'},h('button',{type:'button',class:'btn btn-or',onclick:doe},ja),h('button',{type:'button',class:'btn btn-wt',onclick:()=>{A.vraag=null;hertekenBk();}},'Annuleren'))));
     if(A.vraag==='verstuur')vraag((c.status==='open'?'De cijfers van '+naam+' worden vastgelegd en het dossier gaat naar ':'Het dossier van '+naam+' gaat naar ')+adres+'.'+(c.status==='open'&&nMist?' Er '+(nMist===1?'staat':'staan')+' nog '+stuks(nMist,'open punt','open punten')+' in.':''),'Ja, versturen',afVerstuur);
     if(A.vraag==='opnieuw')vraag('Hetzelfde dossier van '+naam+' gaat opnieuw naar '+(adres||'de boekhouder')+', met een nieuwe link.','Ja, opnieuw versturen',afVerstuur);
-    if(A.vraag==='vaststel')vraag('De cijfers van '+naam+' worden vastgelegd. Er wordt nog niets verstuurd.','Ja, vaststellen',()=>afRpc('fin_maand_vaststellen','Maand vaststellen',afHoofd(naam)+' is vastgesteld. Het dossier is nog niet verstuurd.','Vaststellen is niet gelukt. Probeer het opnieuw.'));
-    if(A.vraag==='heropen')vraag('De vastgelegde cijfers van '+naam+' vervallen en de maand volgt weer de actuele gegevens.'+(c.status==='verstuurd'?' De boekhouder houdt het dossier dat al verstuurd is.':''),'Ja, heropenen',()=>afRpc('fin_maand_heropen','Maand heropenen',afHoofd(naam)+' is weer open.','Heropenen is niet gelukt. Probeer het opnieuw.'));
+    if(A.vraag==='vaststel')vraag('De cijfers van '+naam+' worden vastgelegd. Er wordt nog niets verstuurd.','Ja, vaststellen',()=>afRpc('fin_maand_vaststellen','Kwartaal vaststellen',afHoofd(naam)+' is vastgesteld. Het dossier is nog niet verstuurd.','Vaststellen is niet gelukt. Probeer het opnieuw.'));
+    if(A.vraag==='heropen')vraag('De vastgelegde cijfers van '+naam+' vervallen en het kwartaal volgt weer de actuele gegevens.'+(c.status==='verstuurd'?' De boekhouder houdt het dossier dat al verstuurd is.':''),'Ja, heropenen',()=>afRpc('fin_maand_heropen','Kwartaal heropenen',afHoofd(naam)+' is weer open.','Heropenen is niet gelukt. Probeer het opnieuw.'));
     /* naar wie */
     if(A.emailOpen||!adres){
       const veld=h('input',{type:'email',id:'afs-email',inputmode:'email',autocomplete:'off',placeholder:'naam@boekhouder.nl',value:A.emailOpen?A.email:''});
@@ -1551,8 +1552,8 @@ function afsluitenScherm(){
   }
   if(A.melding)kaart.append(h('p',{class:'bk-meld'+(A.melding.soort?' '+A.melding.soort:''),role:'status'},A.melding.tekst));
   frag.append(kaart);
-  if(c.gewijzigd&&!A.bezig)frag.append(h('div',{class:'let-op'},'Sinds het vaststellen is er in de administratie van '+naam+' iets veranderd. Het dossier toont de vastgelegde cijfers. Heropen de maand om de wijziging mee te nemen.'));
-  if(A.maand<START)frag.append(h('div',{class:'let-op'},'Deze maand ligt voor de start op 1 januari 2027. De gegevens zijn niet volledig; gebruik deze maand om te oefenen.'));
+  if(c.gewijzigd&&!A.bezig)frag.append(h('div',{class:'let-op'},'Sinds het vaststellen is er in de administratie van '+naam+' iets veranderd. Het dossier toont de vastgelegde cijfers. Heropen het kwartaal om de wijziging mee te nemen.'));
+  if(A.maand<START)frag.append(h('div',{class:'let-op'},'Dit kwartaal ligt voor de start op 1 januari 2027. De gegevens zijn niet volledig; gebruik dit kwartaal om te oefenen.'));
 
   /* cijfers */
   frag.append(h('section',{class:'blok'},h('div',{class:'mgrid'},

@@ -1,6 +1,6 @@
 // supabase/functions/verstuur-dossier/index.ts
-// Stuurt de boekhouder een mail met een link naar het dossier (ZIP) van een vastgestelde maand.
-// Aangeroepen vanuit financieel.html (Maand afsluiten). De ZIP staat al in de afgeschermde map 'boekhouding'.
+// Stuurt de boekhouder een mail met een link naar het dossier (ZIP) van een vastgesteld kwartaal.
+// Aangeroepen vanuit financieel.html (Kwartaal afsluiten). De ZIP staat al in de afgeschermde map 'boekhouding'.
 // Verwachte fouten komen terug als { ok:false, fout:'...' } met status 200, zodat de pagina de tekst kan tonen.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.58.0";
 
@@ -28,14 +28,14 @@ ${link}
 De link werkt ${GELDIG_DAGEN} dagen.
 
 In het dossier:
-- 00 Overzicht (PDF): totalen van de maand en de aandachtspunten
+- 00 Overzicht (PDF): totalen van het kwartaal en de aandachtspunten
 - 01 Administratie (Excel): alle regels, met de kolommen voor inkoop, kosten en marge
 - 1 Kostenbonnen en facturen
 - 2 Inkoopbonnen meubels, met de foto van het inkoopbewijs
 - 3 Verkoopfacturen
 - 4 Margebladen: per verkocht tweedehands meubel de inkoop, de verkoop en de btw over de marge
 
-Deze maand: ${verkopen} ${verkopen === 1 ? "verkoop" : "verkopen"} en ${stukken} ${stukken === 1 ? "bon of factuur" : "bonnen en facturen"}.
+Dit kwartaal: ${verkopen} ${verkopen === 1 ? "verkoop" : "verkopen"} en ${stukken} ${stukken === 1 ? "bon of factuur" : "bonnen en facturen"}.
 
 Vragen? Antwoord gerust op deze mail.
 
@@ -54,7 +54,7 @@ Nijhof Brothers Furniture`;
     <p style="margin:0 0 8px"><a href="${esc(link)}" style="display:inline-block;background:#E87722;color:#fff;text-decoration:none;font-weight:bold;font-size:15px;padding:13px 22px;border-radius:8px">Dossier downloaden</a></p>
     <p style="margin:0 0 20px;font-size:12px;color:#64748B">ZIP-bestand, ${esc(grootte(bytes))}. De link werkt ${GELDIG_DAGEN} dagen.</p>
     <table style="width:100%;border-collapse:collapse;font-size:13px;line-height:1.45">
-      <tr><td style="padding:7px 0;border-top:1px solid #eee;width:44%;font-weight:bold">00 Overzicht (PDF)</td><td style="padding:7px 0;border-top:1px solid #eee;color:#475569">Totalen van de maand en de aandachtspunten</td></tr>
+      <tr><td style="padding:7px 0;border-top:1px solid #eee;width:44%;font-weight:bold">00 Overzicht (PDF)</td><td style="padding:7px 0;border-top:1px solid #eee;color:#475569">Totalen van het kwartaal en de aandachtspunten</td></tr>
       <tr><td style="padding:7px 0;border-top:1px solid #eee;font-weight:bold">01 Administratie (Excel)</td><td style="padding:7px 0;border-top:1px solid #eee;color:#475569">Alle regels, met de kolommen voor inkoop, kosten en marge</td></tr>
       <tr><td style="padding:7px 0;border-top:1px solid #eee;font-weight:bold">1 Kostenbonnen en facturen</td><td style="padding:7px 0;border-top:1px solid #eee;color:#475569">De bon of factuur als PDF</td></tr>
       <tr><td style="padding:7px 0;border-top:1px solid #eee;font-weight:bold">2 Inkoopbonnen meubels</td><td style="padding:7px 0;border-top:1px solid #eee;color:#475569">Met de foto van het inkoopbewijs</td></tr>
@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
     const auth = req.headers.get("Authorization") || "";
     const body = await req.json().catch(() => ({}));
     const maand = String(body?.maand || "");
-    if (!/^\d{4}-\d{2}-01$/.test(maand)) return antwoord({ ok: false, fout: "De maand is niet goed doorgegeven." });
+    if (!/^\d{4}-(01|04|07|10)-01$/.test(maand)) return antwoord({ ok: false, fout: "Het kwartaal is niet goed doorgegeven." });
 
     const url = Deno.env.get("SUPABASE_URL")!;
     // Als de ingelogde gebruiker: alleen wat die gebruiker zelf mag zien.
@@ -83,14 +83,15 @@ Deno.serve(async (req) => {
     const { data: j, error } = await gebruiker.rpc("fin_maand", { p_maand: maand });
     if (error || !j) return antwoord({ ok: false, fout: "Je hebt geen toegang tot deze administratie." });
     const a = j.afsluiting, org = j.org || {};
-    if (!a || !["vastgesteld", "verstuurd"].includes(a.status) || !a.zip_pad) return antwoord({ ok: false, fout: "Er is nog geen dossier voor deze maand om te versturen." });
+    if (!a || !["vastgesteld", "verstuurd"].includes(a.status) || !a.zip_pad) return antwoord({ ok: false, fout: "Er is nog geen dossier voor dit kwartaal om te versturen." });
     const naar = String(org.boekhouder || "").trim();
     if (!naar) return antwoord({ ok: false, fout: "Het e-mailadres van de boekhouder is nog niet ingevuld." });
     if (!String(a.zip_pad).startsWith(String(org.id) + "/")) return antwoord({ ok: false, fout: "Het dossier staat niet in de map van deze administratie." });
 
     const [jaar, mnd] = maand.split("-").map(Number);
-    const maandNaam = MAANDEN[mnd - 1] + " " + jaar;
-    const bestandsnaam = `Dossier ${maand.slice(0, 7)} ${String(org.naam || "Nijhof Brothers").replace(/[^\w .-]/g, "")}.zip`;
+    const kwartaal = Math.floor((mnd - 1) / 3) + 1;
+    const maandNaam = "kwartaal " + kwartaal + " " + jaar;
+    const bestandsnaam = `Dossier ${jaar}-K${kwartaal} ${String(org.naam || "Nijhof Brothers").replace(/[^\w .-]/g, "")}.zip`;
     // De downloadlink maken kan alleen met de dienstsleutel; de toegang is hierboven al gecontroleerd.
     const dienst = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     const { data: s, error: sErr } = await dienst.storage.from("boekhouding").createSignedUrl(a.zip_pad, GELDIG_DAGEN * 86400, { download: bestandsnaam });
