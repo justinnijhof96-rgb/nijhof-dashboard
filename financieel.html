@@ -93,6 +93,11 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
 #sidebar.open{transform:none;box-shadow:8px 0 24px rgba(15,23,42,.12)}
 .side-brand{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 12px 0 16px;height:56px;border-bottom:1px solid var(--bd);flex:none}
 .side-brand img{height:24px;width:auto;display:block}
+.side-group-fs{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.side-fs{flex:none;display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--bd);background:var(--wd);border-radius:8px;color:var(--nav);cursor:pointer;padding:0}
+.side-fs svg{width:17px;height:17px}.side-fs svg[hidden]{display:none}
+.side-fs[hidden]{display:none}
+.side-fs[aria-pressed="true"]{background:var(--orl);border-color:var(--or);color:var(--or-tekst)}
 .side-x{width:34px;height:34px;border:0;background:none;border-radius:8px;font-size:22px;line-height:1;color:#64748B;cursor:pointer}
 .side-group{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.9px;color:#94A3B8;padding:16px 20px 6px}
 .side-link{display:flex;align-items:center;gap:11px;padding:11px 12px;margin:2px 10px;border-radius:8px;color:#334155;text-decoration:none;font-weight:500;font-size:14px}
@@ -130,7 +135,12 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
     <img src="logo-horizontaal.png" alt="Nijhof Brothers" width="142" height="24">
     <button class="side-x" id="menu-dicht" type="button" aria-label="Menu sluiten">×</button>
   </div>
-  <div class="side-group">Financieel dashboard</div>
+  <div class="side-group side-group-fs"><span>Financieel dashboard</span>
+    <button class="side-fs" id="volledig" type="button" aria-label="Volledig scherm" aria-pressed="false" title="Volledig scherm" hidden>
+      <svg id="volledig-aan" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4M15 7V3h-4M3 11v4h4M15 11v4h-4"/></svg>
+      <svg id="volledig-uit" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M7 3v4H3M11 3v4h4M7 15v-4H3M11 15v-4h4"/></svg>
+    </button>
+  </div>
   <nav id="side-nav" aria-label="Pagina's">
     <a class="side-link" href="#overzicht" id="nav-overzicht" aria-current="page">
       <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="10" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="10" width="6" height="6" rx="1.5"/><rect x="10" y="10" width="6" height="6" rx="1.5"/></svg>
@@ -1875,6 +1885,17 @@ function start(bewaard){
   bdp.addEventListener('click',()=>menu(false));
   sluitMenu=()=>menu(false);
   document.getElementById('menu-dicht').addEventListener('click',()=>{menu(false);hb.focus();});
+  /* Volledig scherm: adresbalk en systeembalken weg, zodat het dashboard als een app aanvoelt. Alleen tonen waar de browser het kan (niet op iPhone). */
+  const fsKnop=document.getElementById('volledig'),fsEl=document.documentElement;
+  const fsVraag=fsEl.requestFullscreen||fsEl.webkitRequestFullscreen,fsStop=document.exitFullscreen||document.webkitExitFullscreen;
+  const fsAan=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  if(fsVraag&&fsStop){
+    fsKnop.hidden=false;
+    const fsToon=()=>{const aan=fsAan();fsKnop.setAttribute('aria-pressed',String(aan));fsKnop.setAttribute('aria-label',aan?'Volledig scherm verlaten':'Volledig scherm');fsKnop.title=aan?'Volledig scherm verlaten':'Volledig scherm';
+      document.getElementById('volledig-aan').toggleAttribute('hidden',aan);document.getElementById('volledig-uit').toggleAttribute('hidden',!aan);};
+    fsKnop.addEventListener('click',()=>{try{const p=fsAan()?fsStop.call(document):fsVraag.call(fsEl,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{});}catch(e){}menu(false);});
+    document.addEventListener('fullscreenchange',fsToon);document.addEventListener('webkitfullscreenchange',fsToon);
+  }
   /* Nieuw, Tweedehands en Administratie: eerste tik opent de pagina en klapt de tabs eronder uit (menu blijft open, de andere klapt in), tweede tik sluit het menu. */
   for(const g in GROEP)document.getElementById('nav-'+g).addEventListener('click',()=>{if(document.getElementById('sub-'+g).hidden){for(const x in GROEP)klap(x,x===g);}else menu(false);});
   zij.querySelectorAll('a').forEach(a=>{if(!GROEP[a.id.replace('nav-','')])a.addEventListener('click',()=>menu(false));});
