@@ -652,7 +652,7 @@ function rekencontrole(){
 window.__nbCheck=rekencontrole;
 
 /* ---------- staat ---------- */
-const state={view:'overzicht',peil:vandaagNL(),periode:'week',tkGroep:'dag',af:{maand:null,data:null,afdruk:'',staat:'laden',bezig:null,melding:null,vraag:null,emailOpen:false,email:''},doc:{jaar:null,data:{},lijn:'beide',tx:null,open:{},soort:'alles',zoek:'',toon:100,eerste:null,gekozen:false},ctl:{maand:null,data:{},open:{}},bk:{open:null,paneel:null,melding:null,alles:true,toel:'',altijd:false,bezig:null,groepen:{}}};
+const state={view:'overzicht',peil:vandaagNL(),periode:'week',tkGroep:'dag',af:{maand:null,data:null,afdruk:'',staat:'laden',bezig:null,melding:null,vraag:null,emailOpen:false,email:''},doc:{jaar:null,data:{},lijn:'beide',tx:null,open:{},soort:'alles',zoek:'',toon:100,eerste:null,gekozen:false},ctl:{maand:null,data:{},open:{},org:null},bk:{open:null,paneel:null,melding:null,alles:true,toel:'',altijd:false,bezig:null,groepen:{}}};
 const PERIODEN=['dag','week','maand','kwartaal','jaar'];
 function viewUitHash(){const v=(location.hash||'').replace('#','');return (v==='tweedehands'||v==='nieuw'||v==='voorraad'||v==='voorraad-nieuw'||v==='administratie'||v==='betalingen'||v==='boekhouding'||v==='documenten'||v==='afsluiten'||v==='controle')?v:'overzicht';}
 
@@ -1682,18 +1682,52 @@ function docTransactie(){
 }
 /* ---------- Controle: hoeveel van de boekhouding van een kwartaal klopt, en wat er nog moet gebeuren ----------
    Alles wordt afgeleid uit fin_maand (dezelfde gegevens als Kwartaal afsluiten): een taak vinkt zichzelf af zodra
-   het ontbrekende stuk of antwoord er is. Alleen "klopt zo"-bevestigingen worden onthouden, op dit toestel. */
+   het ontbrekende stuk of antwoord er is. Alleen "klopt zo"-bevestigingen worden onthouden: in de tabel
+   fin_bevestigingen, zodat ze op elk toestel gelden. localStorage is de snelle kopie (en het vangnet zonder verbinding). */
 const ctlBezig={};
 function ctlBev(){try{const b=JSON.parse(localStorage.getItem('nb-fin-bevestigd')||'{}');return b&&typeof b==='object'?b:{};}catch(e){return {};}}
-function ctlBevZet(k,aan){const b=ctlBev();if(aan)b[k]=vandaagNL();else delete b[k];try{localStorage.setItem('nb-fin-bevestigd',JSON.stringify(b));}catch(e){}}
+function ctlBevBewaar(b){try{localStorage.setItem('nb-fin-bevestigd',JSON.stringify(b));}catch(e){}}
+let ctlBevVersie=0;
+function ctlBevZet(k,aan){
+  const b=ctlBev();if(aan)b[k]=vandaagNL();else delete b[k];ctlBevBewaar(b);ctlBevVersie++;
+  try{
+    if(!sb||typeof sb.from!=='function')return;
+    const rij={sleutel:k};if(state.ctl.org)rij.org_id=state.ctl.org;
+    const q=aan?sb.from('fin_bevestigingen').upsert(rij,{onConflict:'org_id,sleutel',ignoreDuplicates:true}):sb.from('fin_bevestigingen').delete().eq('sleutel',k);
+    Promise.resolve(q).then(r=>{if(r&&r.error)console.warn('Bevestiging opslaan:',r.error.message);},()=>{});
+  }catch(e){console.warn('Bevestiging opslaan:',e);}
+}
+/* Haalt de bevestigingen uit de database. Wat al op dit toestel bevestigd was, gaat de eerste keer mee omhoog. */
+async function ctlBevHaal(){
+  const versie=ctlBevVersie;
+  try{
+    const r=await sb.from('fin_bevestigingen').select('sleutel,bevestigd_op');
+    if(!r||r.error||!Array.isArray(r.data))return false;
+    const db={};for(const x of r.data)db[x.sleutel]=String(x.bevestigd_op||'').slice(0,10);
+    const lokaal=ctlBev();
+    let eerder=null;try{eerder=localStorage.getItem('nb-fin-bev-db');}catch(e){}
+    if(!eerder){
+      const nieuw=Object.keys(lokaal).filter(k=>!db[k]);
+      if(nieuw.length){
+        const u=await sb.from('fin_bevestigingen').upsert(nieuw.map(k=>state.ctl.org?{sleutel:k,org_id:state.ctl.org}:{sleutel:k}),{onConflict:'org_id,sleutel',ignoreDuplicates:true});
+        if(u&&!u.error)for(const k of nieuw)db[k]=lokaal[k];
+      }
+      try{localStorage.setItem('nb-fin-bev-db','1');}catch(e){}
+    }
+    if(versie!==ctlBevVersie)return false; /* intussen zelf iets bevestigd: die stand niet overschrijven */
+    const anders=Object.keys(db).sort().join('\n')!==Object.keys(lokaal).sort().join('\n');
+    ctlBevBewaar(db);return anders;
+  }catch(e){return false;}
+}
 async function laadCtl(maand){
   const C=state.ctl;if(!sb||!maand||ctlBezig[maand])return;
   ctlBezig[maand]=1;let anders=false;
   try{
-    const r=await sb.rpc('fin_maand',{p_maand:maand});
+    const [r,bevAnders]=await Promise.all([sb.rpc('fin_maand',{p_maand:maand}),ctlBevHaal()]);
     if(r.error||!r.data||r.data.versie!==1||!r.data.live)throw new Error('laden');
+    if(r.data.org&&r.data.org.id)C.org=r.data.org.id;
     const afdruk=JSON.stringify([r.data.live,r.data.afsluiting,r.data.vandaag]);
-    anders=!C.data[maand]||C.data[maand].afdruk!==afdruk;
+    anders=bevAnders||!C.data[maand]||C.data[maand].afdruk!==afdruk;
     C.data[maand]={staat:'klaar',j:r.data,afdruk:afdruk};
   }catch(e){if(!C.data[maand]||C.data[maand].staat!=='klaar'){C.data[maand]={staat:'fout'};anders=true;}}
   finally{delete ctlBezig[maand];}
