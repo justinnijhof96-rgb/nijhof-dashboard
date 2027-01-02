@@ -212,7 +212,7 @@ function bladen(d,ctx,P,ctl){
       k.soort==='bon'?'Kostenbon':'Kostenfactuur',betaald(k.betaald),P.kosten[k.soort+':'+k.id]||'',
       (!k.pdf&&!k.foto?'Geen bon of factuur opgeslagen. ':'')+(k.bedrag==null?'Bedrag ontbreekt. ':'')+(k.soort==='factuur'&&geenBtw&&num(k.bedrag)>0?'Geen btw op de factuur: buitenland of verlegd? ':'')]);
   }
-  for(const i of d.inkopen||[])ik.push([cD(i.d),'Particulier (inkoop meubel)',[i.naam,i.art].filter(Boolean).join(' · '),i.bon||'',null,cE(i.prijs),cE(i.prijs),null,null,null,
+  for(const i of d.inkopen||[])ik.push([cD(i.d),i.verkoper||'Particulier (inkoop meubel)',[i.naam,i.art].filter(Boolean).join(' · '),i.bon||'',null,cE(i.prijs),cE(i.prijs),null,null,null,
     'Inkoop meubel',betaald(i.betaald),P.inkoop[i.id]||'',(!i.b1&&!i.b2?'Geen bewijsfoto. ':'')+(num(i.prijs)===0?'Geen inkoopprijs. ':'')+(i.deel?'Deel van een partij. ':'')]);
   for(const v of (d.verkopen||[]).filter(v=>isMarge(v)&&v.soort!=='terugbetaling'))ik.push([cD(v.d),v.klant||'',v.product||'',(v.item&&v.item.bon)||'',v.factuur||'',cE(v.omzet),null,null,null,cE(v.btw),
     v.soort==='afboeking'?'Afboeking':'Verkoop marge','',P.marge[v.id]||'',v.soort==='afboeking'?'Afgeboekt, geen verkoop. ':(num(v.inkoop)===0?'Geen inkoopprijs bekend. ':'')]);
@@ -351,7 +351,7 @@ const betaaldTekst=m=>m==='contant'?'Contant':m==='pin'?'Pin':m==='bank'?'Bank':
 function inkoopbonPdf(jsPDF,i,fotos){
   const T=nieuwPdf(jsPDF,'Inkoopbon '+(i.bon||''),'Interne registratie van de inkoop van een tweedehands meubel.');
   T.rij('Inkoopbon',i.bon||'-',{vet:1});T.rij('Artikelnummer',i.art||'-',{vet:1});T.rij('Meubel',i.naam||'-',{vet:1});
-  T.rij('Categorie',i.cat||'-');if(i.stof)T.rij('Stof',i.stof);if(i.locatie)T.rij('Locatie',i.locatie);
+  T.rij('Categorie',i.cat||'-');if(i.stof)T.rij('Stof',i.stof);if(i.verkoper)T.rij('Gekocht van',i.verkoper);if(i.locatie)T.rij('Adres inkoop',i.locatie);
   T.rij('Inkoopdatum',datum(i.d));T.rij('Betaald met',betaaldTekst(i.betaald));
   T.y+=3;T.rij('Inkoopprijs',eur(i.prijs),{vet:1,rechts:1});
   if(i.notitie){T.y+=3;T.alinea('Notitie: '+i.notitie);}
@@ -363,7 +363,7 @@ function margePdf(jsPDF,v,fotos){
   const afb=v.soort==='afboeking',marge=r2(num(v.omzet)-num(v.inkoop));
   const T=nieuwPdf(jsPDF,afb?'Afboeking '+(v.factuur||''):'Margeblad '+(v.factuur||''),'Intern stuk voor de boekhouding, niet voor de klant. Inkoop en verkoop van één tweedehands meubel onder de margeregeling.');
   T.kopje('Meubel');T.rij('Omschrijving',v.product||'-',{vet:1});T.rij('Artikelnummer',(v.item&&v.item.art)||'-');
-  T.kopje('Inkoop');T.rij('Inkoopbon',(v.item&&v.item.bon)||'-');T.rij('Inkoopdatum',v.item?datum(v.item.d):'-');T.rij('Betaald met',betaaldTekst(v.item&&v.item.betaald));T.rij('Inkoopprijs',eur(v.inkoop),{rechts:1,vet:1});
+  T.kopje('Inkoop');T.rij('Inkoopbon',(v.item&&v.item.bon)||'-');if(v.item&&v.item.verkoper)T.rij('Gekocht van',v.item.verkoper);if(v.item&&v.item.adres)T.rij('Adres inkoop',v.item.adres);T.rij('Inkoopdatum',v.item?datum(v.item.d):'-');T.rij('Betaald met',betaaldTekst(v.item&&v.item.betaald));T.rij('Inkoopprijs',eur(v.inkoop),{rechts:1,vet:1});
   T.kopje(afb?'Afboeking':'Verkoop');T.rij(afb?'Nummer':'Factuur',v.factuur||'-');T.rij('Datum',datum(v.d));
   if(!afb){T.rij('Klant',v.klant||'-');if(v.kanaal)T.rij('Verkocht via',v.kanaal);
     if(num(v.diensten)){T.rij('Verkoopprijs meubel',eur(v.prijs),{rechts:1});T.rij('Bezorging en diensten',eur(v.diensten),{rechts:1});}
@@ -401,7 +401,7 @@ async function bouw(o){
   /* alles wat uit de opslag moet komen, elk bestand één keer */
   const nodig={};const vraag=(bucket,pad)=>{if(pad)nodig[bucket+'|'+pad]={bucket:bucket,pad:pad};};
   for(const k of d.kosten||[]){vraag('bonnetjes',k.pdf||k.foto);}
-  for(const i of d.inkopen||[]){vraag('inkoop-bewijzen',i.b1);vraag('inkoop-bewijzen',i.b2);}
+  for(const i of d.inkopen||[]){vraag('inkoop-bewijzen',i.b1);vraag('inkoop-bewijzen',i.b2);vraag('inkoop-bewijzen',i.bonpdf);}
   for(const v of d.verkopen||[])if(isMarge(v)&&v.item){vraag('inkoop-bewijzen',v.item.b1);vraag('inkoop-bewijzen',v.item.b2);}
   for(const f of P.facturen)vraag(f.bucket,f.pad);
   for(const f of P.contracten)vraag(f.bucket,f.pad);
@@ -424,7 +424,15 @@ async function bouw(o){
   /* 2 inkoopbonnen */
   meld('Inkoopbonnen maken',0,1);
   for(const i of d.inkopen||[]){
-    const fotos=[pak('inkoop-bewijzen',i.b1),pak('inkoop-bewijzen',i.b2)].filter(Boolean),uit=inkoopbonPdf(jsPDF,i,fotos);
+    const fotos=[pak('inkoop-bewijzen',i.b1),pak('inkoop-bewijzen',i.b2)].filter(Boolean);
+    /* is de bon van het moment van inkoop bewaard, dan gaat die mee; de bewijsfoto's komen er los naast */
+    const origineel=i.bonpdf?pak('inkoop-bewijzen',i.bonpdf):null;
+    if(origineel&&isPdf(origineel)){
+      root.file(P.inkoop[i.id],origineel);tel.inkoop++;
+      fotos.forEach((f,n)=>root.file(P.inkoop[i.id].replace(/\.pdf$/,'')+' bewijs '+(n+1)+'.jpg',f));
+      continue;
+    }
+    const uit=inkoopbonPdf(jsPDF,i,fotos);
     root.file(P.inkoop[i.id],uit.pdf);tel.inkoop++;
     uit.los.forEach((f,n)=>root.file(P.inkoop[i.id].replace(/\.pdf$/,'')+' bewijs '+(n+1)+'.jpg',f));
   }

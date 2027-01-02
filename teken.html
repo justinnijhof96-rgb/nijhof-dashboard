@@ -79,7 +79,7 @@ h2{font-size:18px;margin-bottom:12px;color:var(--nav)}
 
   <div class="footer">
     Nijhof Brothers Furniture · Dovenetel 9, 7322 DM Apeldoorn<br>
-    KvK 98613783 · BTW NL868569215B01<br>
+    KvK 98613782 · BTW NL868569215B01<br>
     Vragen? Mail <a href="mailto:invoice@nijhofbrothers.nl">invoice@nijhofbrothers.nl</a> · <a href="https://wa.me/31555690039">WhatsApp +31 55 569 0039</a>
   </div>
 </div>
@@ -203,7 +203,7 @@ function maakOndertekendeContractPDF(c, naam, ondertekendOp){
   doc.text('FURNITURE',15,23);
   doc.setFontSize(8);
   doc.text('Dovenetel 9, 7322 DM Apeldoorn',195,13,{align:'right'});
-  doc.text('KvK 98613783',195,18,{align:'right'});
+  doc.text('KvK 98613782',195,18,{align:'right'});
   doc.text('BTW NL868569215B01',195,23,{align:'right'});
   doc.text('IBAN NL71 ABNA 0149 3625 01',195,28,{align:'right'});
 
@@ -225,7 +225,7 @@ function maakOndertekendeContractPDF(c, naam, ondertekendOp){
   doc.text('Tussen:',15,y);y+=6;
   doc.setFont('helvetica','normal');doc.setFontSize(10);
   doc.text('Nijhof Brothers Furniture, gevestigd te Apeldoorn (Dovenetel 9, 7322 DM)',15,y);y+=5;
-  doc.text('KvK 98613783, hierna: "verkoper",',15,y);y+=8;
+  doc.text('KvK 98613782, hierna: "verkoper",',15,y);y+=8;
   doc.setFont('helvetica','bold');doc.text('en:',15,y);y+=6;
   doc.setFont('helvetica','normal');
   doc.text(`${c.klant_naam}${c.klant_adres?', '+c.klant_adres:''}${c.klant_postcode||c.klant_plaats?', '+(c.klant_postcode||'')+' '+(c.klant_plaats||''):''}`,15,y);y+=5;
@@ -307,7 +307,7 @@ function maakOndertekendeContractPDF(c, naam, ondertekendOp){
 
   // Footer
   doc.setTextColor(156,163,175);doc.setFontSize(7);doc.setFont('helvetica','normal');
-  doc.text('Nijhof Brothers Furniture · Dovenetel 9, 7322 DM Apeldoorn · KvK 98613783',105,285,{align:'center'});
+  doc.text('Nijhof Brothers Furniture · Dovenetel 9, 7322 DM Apeldoorn · KvK 98613782',105,285,{align:'center'});
   doc.text('www.nijhofbrothers.nl · invoice@nijhofbrothers.nl',105,289,{align:'center'});
 
   return doc;

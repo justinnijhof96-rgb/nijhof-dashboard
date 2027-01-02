@@ -400,6 +400,7 @@ h2{font-size:16px;color:var(--gr);margin-bottom:20px;font-weight:500}
           <div class="fg"><label>Stof</label><input type="text" id="ink-stof" placeholder="velvet, leer…" oninput="inkZelf('stof')"><div class="ink-hint" id="ink-hint-stof"></div></div>
           <div class="fg"><label class="r">Inkoopdatum</label><input type="date" id="ink-dat" oninput="updInkStap1()"></div>
         </div>
+        <div class="fg"><label>Naam verkoper</label><input type="text" id="ink-vkn" placeholder="optioneel, als je die weet" autocomplete="off" oninput="updInkStap1()"></div>
         <div class="fg"><label>Adres (waar ingekocht)</label><input type="text" id="ink-loc" placeholder="Straat 12, Plaats" oninput="inkZelf('locatie')"><div class="ink-hint" id="ink-hint-locatie"></div></div>
         <div class="fg" style="margin-bottom:0"><label>Notitie</label><textarea id="ink-not" rows="1" placeholder="optioneel" oninput="updInkStap1()"></textarea></div>
       </div>
@@ -1348,7 +1349,7 @@ const INK_FOTOVELDEN={prijs:'ink-prijs',categorie:'ink-cat',stof:'ink-stof',loca
 
 function resetInkoop(){
   Object.assign(INKOOP,{
-    naam:'',categorie:'',stof:'',locatie:'',prijs:null,vvp:0,datum:'',notitie:'',betaalmethode:'',
+    naam:'',categorie:'',stof:'',locatie:'',verkoper:'',prijs:null,vvp:0,datum:'',notitie:'',betaalmethode:'',
     foto_prod:null,foto_prod_dataUrl:null,
     foto_bew1:null,foto_bew1_dataUrl:null,
     foto_bew2:null,foto_bew2_dataUrl:null,
@@ -1357,7 +1358,7 @@ function resetInkoop(){
     bezig:false
   });
   _inkPlanStop();
-  ['ink-naam','ink-cat','ink-stof','ink-loc','ink-prijs','ink-vvp','ink-not'].forEach(id=>{
+  ['ink-naam','ink-cat','ink-stof','ink-loc','ink-vkn','ink-prijs','ink-vvp','ink-not'].forEach(id=>{
     const e=$(id);if(e)e.value='';
   });
   // Vandaag volgens de klok van dit toestel (toISOString geeft vlak na middernacht nog gisteren)
@@ -1402,6 +1403,7 @@ function updInkStap1(){
   INKOOP.categorie=$('ink-cat').value;
   INKOOP.stof=$('ink-stof').value.trim();
   INKOOP.locatie=$('ink-loc').value.trim();
+  INKOOP.verkoper=$('ink-vkn')?$('ink-vkn').value.trim():'';
   INKOOP.prijs=parseFloat($('ink-prijs').value);
   if(isNaN(INKOOP.prijs))INKOOP.prijs=null;
   INKOOP.vvp=parseFloat($('ink-vvp').value)||0;
@@ -1714,6 +1716,7 @@ async function opslaanInkoop(){
       categorie:INKOOP.categorie,
       stof:INKOOP.stof,
       locatie:INKOOP.locatie,
+      verkoper_naam:INKOOP.verkoper||null,
       prijs:INKOOP.prijs,
       verwacht_vp:INKOOP.vvp,
       datum:INKOOP.datum,
@@ -1789,13 +1792,25 @@ async function opslaanInkoop(){
       const doc=_maakInkoopbonPDFmobiel({
         naam:INKOOP.naam,inkoopbonNr,artikelnummer,
         prijs:INKOOP.prijs,categorie:INKOOP.categorie,stof:INKOOP.stof,
-        locatie:INKOOP.locatie,datum:INKOOP.datum,notitie:INKOOP.notitie
+        locatie:INKOOP.locatie,datum:INKOOP.datum,notitie:INKOOP.notitie,verkoper:INKOOP.verkoper
       });
       const pdfBase64=doc.output('datauristring').split(',')[1];
+      // De bon zelf bewaren bij het meubel, zodat hij in het dossier voor de boekhouder komt.
+      try{
+        const bonPad=`${STATE.org_id}/${itemId}-inkoopbon.pdf`;
+        const bonRes=await fetch(`${SUPABASE_URL}/storage/v1/object/inkoop-bewijzen/${bonPad}`,{
+          method:'POST',
+          headers:{'apikey':SUPABASE_ANON,'Authorization':'Bearer '+_getStoredAuth()?.access_token,'Content-Type':'application/pdf','x-upsert':'true'},
+          body:doc.output('blob')
+        });
+        if(!bonRes.ok)throw new Error('upload gaf '+bonRes.status);
+        await _restPatch(`items?id=eq.${encodeURIComponent(itemId)}`,{inkoopbon_pdf:bonPad});
+      }catch(e){console.warn('Inkoopbon bewaren:',e);}
       const payload={
         naam:INKOOP.naam,inkoopbonNr,artikelnummer,
         prijs:INKOOP.prijs,categorie:INKOOP.categorie,stof:INKOOP.stof,
         locatie:INKOOP.locatie,datum:INKOOP.datum,notitie:INKOOP.notitie,
+        vkNaam:INKOOP.verkoper||undefined,vkAdres:INKOOP.locatie||undefined,
         pdfBase64,pdfBestandsnaam:`inkoopbon-${inkoopbonNr}.pdf`
       };
       if(INKOOP.foto_bew1){
@@ -1841,7 +1856,7 @@ async function opslaanInkoop(){
 
 // ── INKOOPBON PDF (mobiel) ────────────────────────────────────────
 function _maakInkoopbonPDFmobiel(data){
-  const{naam,inkoopbonNr,artikelnummer,prijs,categorie,stof,locatie,datum,notitie}=data;
+  const{naam,inkoopbonNr,artikelnummer,prijs,categorie,stof,locatie,datum,notitie,verkoper}=data;
   const{jsPDF}=window.jspdf;
   const doc=new jsPDF({unit:'mm',format:'a4'});
   const fmtD=d=>{if(!d)return'—';const dt=new Date(d);if(isNaN(dt))return d;return `${String(dt.getDate()).padStart(2,'0')}-${String(dt.getMonth()+1).padStart(2,'0')}-${dt.getFullYear()}`;};
@@ -1890,7 +1905,8 @@ function _maakInkoopbonPDFmobiel(data){
   rij('Naam',naam,true);
   rij('Categorie',categorie||'—');
   if(stof)rij('Stof',stof);
-  if(locatie)rij('Locatie',locatie);
+  if(verkoper)rij('Gekocht van',verkoper);
+  if(locatie)rij('Adres inkoop',locatie);
   rij('Inkoopdatum',fmtD(datum));
 
   y+=4;
@@ -3736,7 +3752,7 @@ async function splitPeelDoen(){
     naam:naam,categorie:cat,stof:p.stof||'',locatie:p.locatie||'',
     prijs:deel,verwacht_vp:0,datum:p.datum||null,
     notitie:'Uit partij: '+(p.naam||'')+(p.artikelnummer?' ('+p.artikelnummer+')':''),
-    status:'beschikbaar',stortkosten:0,inkoopbon_nr:p.inkoopbon_nr||null,
+    status:'beschikbaar',stortkosten:0,inkoopbon_nr:p.inkoopbon_nr||null,verkoper_naam:p.verkoper_naam||null,
     foto_url:null,bewerkt:[],aangemaakt_op:new Date().toISOString(),partij_rest:null,
     partij_parent_id:p.id
   };

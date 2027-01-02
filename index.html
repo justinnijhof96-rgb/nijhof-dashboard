@@ -338,6 +338,7 @@ main{max-width:1280px;margin:0 auto;padding:16px}
       </div>
       <div class="fg"><label class="r">Stof / kleur</label><input id="f-stof" placeholder="bijv. beige stof"></div>
       <div class="fg"><label class="r">Inkooplocatie</label><input id="f-loc" placeholder="bijv. Marktplaats Rotterdam"></div>
+      <div class="fg"><label>Naam verkoper</label><input id="f-vkn" placeholder="optioneel, als je die weet" autocomplete="off"></div>
       <div class="fg"><label class="r">Inkoopprijs (€)</label><input type="number" id="f-ip" min="0" step="0.01" placeholder="0.00"></div>
       <div class="fg"><label>Verwachte verkoopprijs (€)</label><input type="number" id="f-vvp" min="0" step="0.01" placeholder="0.00"></div>
       <div class="fg"><label class="r">Inkoopdatum</label><input type="date" id="f-dat"></div>
@@ -985,7 +986,7 @@ async function laadAllesVanDB(){
     const inst=results[4].status==='fulfilled'?results[4].value:[];
     const itemsRes={data:items}, verkopenRes={data:verkopen}, termijnenRes={data:termijnen}, lastenRes={data:lasten}, instRes={data:inst};
     DB.items = (itemsRes.data||[]).map(r=>({
-      id:r.id, naam:r.naam, categorie:r.categorie, stof:r.stof||'', locatie:r.locatie||'',
+      id:r.id, naam:r.naam, categorie:r.categorie, stof:r.stof||'', locatie:r.locatie||'', verkoper_naam:r.verkoper_naam||null,
       prijs:Number(r.prijs)||0, verwacht_vp:Number(r.verwacht_vp)||0, datum:r.datum||'',
       notitie:r.notitie||'', status:r.status||'beschikbaar', del_reden:r.del_reden,
       del_toel:r.del_toel, stortkosten:Number(r.stortkosten)||0,
@@ -1075,7 +1076,7 @@ const _syncSnap={items:new Map(),verkopen:new Map(),termijnen:new Map(),lasten:n
 
 function _itemRow(i,uid_user,org_id){
   return {
-    id:i.id,naam:i.naam,categorie:i.categorie,stof:i.stof||'',locatie:i.locatie||'',
+    id:i.id,naam:i.naam,categorie:i.categorie,stof:i.stof||'',locatie:i.locatie||'',verkoper_naam:i.verkoper_naam||null,
     prijs:i.prijs,verwacht_vp:i.verwacht_vp||0,datum:i.datum||null,notitie:i.notitie||'',
     status:i.status,del_reden:i.del_reden||null,del_toel:i.del_toel||null,stortkosten:i.stortkosten||0,
     foto_url:i.foto_url||null,
@@ -1470,7 +1471,7 @@ function openLightbox(url){
 function sluitLightbox(){el('lightbox').classList.remove('open');}
 
 function resetForm(){
-  ['f-naam','f-stof','f-loc','f-not'].forEach(id=>{const e=el(id);if(e)e.value='';});
+  ['f-naam','f-stof','f-loc','f-vkn','f-not'].forEach(id=>{const e=el(id);if(e)e.value='';});
   el('f-cat').selectedIndex=0;el('f-ip').value='';el('f-vvp').value='';el('f-dat').value=vandaag();
   const fb=el('f-bet');if(fb)fb.value='contant';
   wisGekozenFoto();
@@ -1504,7 +1505,7 @@ async function voegToe(){
       return;
     }
   }
-  DB.items.unshift({id:nieuwId,naam,categorie:cat,stof,locatie:loc,prijs:ip,verwacht_vp:fval('f-vvp'),datum:dat,notitie:val('f-not').trim(),status:'beschikbaar',del_reden:null,del_toel:null,stortkosten:0,foto_url:fotoUrl,artikelnummer:null,partij_parent_id:null,betaalmethode:val('f-bet')||'contant',aangemaaktOp:new Date().toISOString(),bewerkt:[]});
+  DB.items.unshift({id:nieuwId,naam,categorie:cat,stof,locatie:loc,verkoper_naam:(el('f-vkn')?val('f-vkn').trim():'')||null,prijs:ip,verwacht_vp:fval('f-vvp'),datum:dat,notitie:val('f-not').trim(),status:'beschikbaar',del_reden:null,del_toel:null,stortkosten:0,foto_url:fotoUrl,artikelnummer:null,partij_parent_id:null,betaalmethode:val('f-bet')||'contant',aangemaaktOp:new Date().toISOString(),bewerkt:[]});
   renderV();renderDash();renderDebiteuren();renderInkoopTarget();resetForm();
   toast('✚ Item toegevoegd!');
   // Wacht op de daadwerkelijke sync (i.p.v. een vaste 1200ms-timer die bij trage
@@ -2308,6 +2309,7 @@ function openBewerk(id){
       <div class="fg"><label class="r">Categorie / rubriek</label><select id="bw-cat">${_catOptgroups(i.categorie,'')}</select></div>
       <div class="fg"><label>Stof</label><input id="bw-stof" value="${esc(i.stof||'')}"></div>
       <div class="fg"><label>Locatie</label><input id="bw-loc" value="${esc(i.locatie||'')}"></div>
+      <div class="fg"><label>Naam verkoper</label><input id="bw-vkn" value="${esc(i.verkoper_naam||'')}" placeholder="optioneel" autocomplete="off"></div>
       <div class="fg"><label>Inkoopprijs (€)</label><input type="number" id="bw-ip" value="${i.prijs}" step="0.01" min="0"></div>
       <div class="fg"><label>Verwachte VP (€)</label><input type="number" id="bw-vvp" value="${i.verwacht_vp||0}" step="0.01" min="0"></div>
       <div class="fg"><label>Datum</label><input type="date" id="bw-dat" value="${esc(i.datum||'')}"></div>
@@ -2394,6 +2396,7 @@ async function slaBewerk(){
   }
 
   i.naam=naam;i.categorie=cat;i.stof=val('bw-stof').trim();i.locatie=val('bw-loc').trim();
+  if(el('bw-vkn'))i.verkoper_naam=val('bw-vkn').trim()||null;
   const oudePrijs=i.prijs;
   i.prijs=fval('bw-ip');i.verwacht_vp=fval('bw-vvp');i.datum=val('bw-dat');
   i.notitie=val('bw-not').trim();
@@ -2496,7 +2499,7 @@ async function splitDashPeel(){
     naam:naam,categorie:cat,stof:p.stof||'',locatie:p.locatie||'',
     prijs:deel,verwacht_vp:0,datum:p.datum||null,
     notitie:'Uit partij: '+(p.naam||'')+(p.artikelnummer?' ('+p.artikelnummer+')':''),
-    status:'beschikbaar',stortkosten:0,inkoopbon_nr:p.inkoopbon_nr||null,
+    status:'beschikbaar',stortkosten:0,inkoopbon_nr:p.inkoopbon_nr||null,verkoper_naam:p.verkoper_naam||null,
     foto_url:null,bewerkt:[],aangemaakt_op:new Date().toISOString(),
     partij_rest:null,partij_parent_id:p.id
   };
@@ -3789,7 +3792,7 @@ async function verwijderKlant(id){
 // ── FACTUUR PDF GENEREREN ─────────────────────────────────────────
 // ── INKOOPBON PDF ─────────────────────────────────────────────────
 function _maakInkoopbonPDF(data){
-  const{naam,inkoopbonNr,artikelnummer,prijs,categorie,stof,locatie,datum,notitie}=data;
+  const{naam,inkoopbonNr,artikelnummer,prijs,categorie,stof,locatie,datum,notitie,verkoper}=data;
   const{jsPDF}=window.jspdf;
   const doc=new jsPDF({unit:'mm',format:'a4'});
 
@@ -3802,7 +3805,7 @@ function _maakInkoopbonPDF(data){
   doc.text('FURNITURE',15,23);
   doc.setFontSize(8);
   doc.text('Dovenetel 9, 7322 DM Apeldoorn',195,13,{align:'right'});
-  doc.text('KvK 98613783',195,18,{align:'right'});
+  doc.text('KvK 98613782',195,18,{align:'right'});
   doc.text('BTW NL868569215B01',195,23,{align:'right'});
   doc.text('IBAN NL71 ABNA 0149 3625 01',195,28,{align:'right'});
 
@@ -3839,7 +3842,8 @@ function _maakInkoopbonPDF(data){
   rij('Naam',naam,true);
   rij('Categorie',categorie||'—');
   if(stof)rij('Stof',stof);
-  if(locatie)rij('Locatie',locatie);
+  if(verkoper)rij('Gekocht van',verkoper);
+  if(locatie)rij('Inkooplocatie',locatie);
   rij('Inkoopdatum',fmtD(datum));
 
   // Prijs prominent
@@ -3867,7 +3871,7 @@ function _maakInkoopbonPDF(data){
   const voetY=270;
   doc.text('Dit is een interne inkoopbon voor administratie. Bewaar voor je boekhouding.',105,voetY,{align:'center'});
   doc.setFont('helvetica','normal');doc.setFontSize(7);
-  doc.text('Nijhof Brothers Furniture · Dovenetel 9, 7322 DM Apeldoorn · KvK 98613783',105,voetY+6,{align:'center'});
+  doc.text('Nijhof Brothers Furniture · Dovenetel 9, 7322 DM Apeldoorn · KvK 98613782',105,voetY+6,{align:'center'});
   doc.text('www.nijhofbrothers.nl · invoice@nijhofbrothers.nl',105,voetY+10,{align:'center'});
 
   return doc;
@@ -3886,11 +3890,22 @@ async function _verstuurInkoopbonEmail(item){
       stof:item.stof,
       locatie:item.locatie,
       datum:item.datum,
-      notitie:item.notitie
+      notitie:item.notitie,
+      verkoper:item.verkoper_naam
     });
     const pdfBase64=doc.output('datauristring').split(',')[1];
     const token=_getToken();
     if(!token)throw new Error('Niet ingelogd');
+    // De bon zelf bewaren bij het meubel, zodat hij in het dossier voor de boekhouder komt.
+    try{
+      const org=_getOrgId();
+      if(org){
+        const bonPad=`${org}/${item.id}-inkoopbon.pdf`;
+        const up=await _sb.storage.from(BEWIJS_BUCKET).upload(bonPad,doc.output('blob'),{contentType:'application/pdf',upsert:true});
+        if(up.error)throw up.error;
+        _patchItem(item.id,{inkoopbon_pdf:bonPad});
+      }
+    }catch(e){console.warn('Inkoopbon bewaren:',e);}
     const res=await fetch(SUPABASE_URL+'/functions/v1/verstuur-inkoop',{
       method:'POST',
       headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},
@@ -3904,6 +3919,7 @@ async function _verstuurInkoopbonEmail(item){
         locatie:item.locatie,
         datum:item.datum,
         notitie:item.notitie,
+        vkNaam:item.verkoper_naam||undefined,
         pdfBase64,
         pdfBestandsnaam:`inkoopbon-${item.inkoopbon_nr}.pdf`
       })
@@ -3940,7 +3956,7 @@ function _maakFactuurPDF(data){
   // Bedrijfsgegevens rechts
   doc.setFontSize(8);doc.setTextColor(255,255,255);
   doc.text('Dovenetel 9, 7322 DM Apeldoorn',195,13,{align:'right'});
-  doc.text('KvK 98613783',195,18,{align:'right'});
+  doc.text('KvK 98613782',195,18,{align:'right'});
   doc.text('BTW NL868569215B01',195,23,{align:'right'});
   doc.text('IBAN NL71 ABNA 0149 3625 01',195,28,{align:'right'});
 
@@ -4136,7 +4152,7 @@ function _maakContractPDF(data){
   doc.setTextColor(255,255,255);doc.setFontSize(8);doc.setFont('helvetica','normal');
   doc.text('FURNITURE',15,23);
   doc.setFontSize(8);doc.text('Dovenetel 9, 7322 DM Apeldoorn',195,13,{align:'right'});
-  doc.text('KvK 98613783',195,18,{align:'right'});
+  doc.text('KvK 98613782',195,18,{align:'right'});
   doc.text('BTW NL868569215B01',195,23,{align:'right'});
   doc.text('IBAN NL71 ABNA 0149 3625 01',195,28,{align:'right'});
 
@@ -4155,7 +4171,7 @@ function _maakContractPDF(data){
   doc.text('Tussen:',15,y);y+=6;
   doc.setFont('helvetica','normal');doc.setFontSize(10);
   doc.text('Nijhof Brothers Furniture, gevestigd te Apeldoorn (Dovenetel 9, 7322 DM)',15,y);y+=5;
-  doc.text('KvK 98613783, hierna: "verkoper",',15,y);y+=8;
+  doc.text('KvK 98613782, hierna: "verkoper",',15,y);y+=8;
   doc.setFont('helvetica','bold');doc.text('en:',15,y);y+=6;
   doc.setFont('helvetica','normal');
   doc.text(`${klant.naam}${klant.adres?', '+klant.adres:''}${klant.postcode||klant.plaats?', '+(klant.postcode||'')+' '+(klant.plaats||''):''}`,15,y);y+=5;
@@ -4247,7 +4263,7 @@ function _maakContractPDF(data){
 
   // Footer
   doc.setTextColor(156,163,175);doc.setFontSize(7);doc.setFont('helvetica','normal');
-  doc.text('Nijhof Brothers Furniture · Dovenetel 9, 7322 DM Apeldoorn · KvK 98613783',105,285,{align:'center'});
+  doc.text('Nijhof Brothers Furniture · Dovenetel 9, 7322 DM Apeldoorn · KvK 98613782',105,285,{align:'center'});
   doc.text('www.nijhofbrothers.nl · invoice@nijhofbrothers.nl',105,289,{align:'center'});
 
   return doc;
