@@ -126,7 +126,7 @@ body[data-staat="app"] #login-scherm,body[data-staat="app"] #laadscherm{display:
       </button>
       <img class="logo" src="logo-horizontaal.png" alt="Nijhof Brothers" width="154" height="26">
     </div>
-    <button class="btn btn-or" id="ververs" type="button">Ververs</button>
+    <button class="btn btn-or" id="ververs" type="button" hidden>Ververs</button>
   </div>
 </header>
 <div id="backdrop"></div>
@@ -1138,7 +1138,7 @@ function boekhoudingScherm(){
     rek.length?h('ul',{class:'mailstand bk-stand','aria-label':'Stand van de bank'},
       rek.map(r=>h('li',null,h('span',{class:'stip ok','aria-hidden':'true'}),h('span',{class:'t'},h('b',null,'Rekening '+rekKort(r)),' · bijgewerkt t/m '+kort(toD(r.tm))+' · saldo '+eur2(r.saldo)))),
       gaten.map(g=>h('li',null,h('span',{class:'stip fout','aria-hidden':'true'}),h('span',{class:'t'},'Tussen '+kort(toD(g.na))+' en '+kort(toD(g.voor))+' ontbreekt een stuk: het saldo sluit daar niet aan. Upload ook het bestand van die dagen.'))))
-    :h('p',{class:'leeg',style:'padding-top:0'},boekStaat==='laden'?'De boekhouding wordt opgehaald.':boekStaat==='fout'?'De boekhouding kon niet worden opgehaald. Tik op Ververs.':'Nog geen bankbestand. Download bij ABN AMRO de transacties als MT940 en upload het bestand hier. De regels worden uitgelezen en vanzelf gekoppeld aan bonnen, facturen en Tikkies.'),
+    :h('p',{class:'leeg',style:'padding-top:0'},boekStaat==='laden'?'De boekhouding wordt opgehaald.':boekStaat==='fout'?'De boekhouding kon niet worden opgehaald. Over een minuut wordt het vanzelf opnieuw geprobeerd.':'Nog geen bankbestand. Download bij ABN AMRO de transacties als MT940 en upload het bestand hier. De regels worden uitgelezen en vanzelf gekoppeld aan bonnen, facturen en Tikkies.'),
     S.melding?h('p',{class:'bk-meld '+(S.melding.soort||''),role:'status'},S.melding.tekst):null));
 
   const klaar=rows.filter(x=>x.st==='gekoppeld'||x.st==='geen_stuk'),doen=rows.filter(x=>x.st==='open'||x.st==='voorstel');
@@ -1883,7 +1883,7 @@ function documentenScherm(){
   frag.append(h('div',{class:'afs-kop'},h('p',{class:'pt'},String(D.jaar)),
     h('div',{class:'pt-knoppen'},pijl(-1,D.jaar<=(D.eerste||2026)),pijl(1,D.jaar>=ditJaar))));
   if(!J||J.staat!=='klaar'){
-    frag.append(h('section',{class:'sec'},h('p',{class:'leeg',style:'padding-top:0'},J&&J.staat==='fout'?'De documenten konden niet worden opgehaald. Tik op Ververs.':'De documenten van '+D.jaar+' worden opgehaald.')));
+    frag.append(h('section',{class:'sec'},h('p',{class:'leeg',style:'padding-top:0'},J&&J.staat==='fout'?'De documenten konden niet worden opgehaald. Over een minuut wordt het vanzelf opnieuw geprobeerd.':'De documenten van '+D.jaar+' worden opgehaald.')));
     return frag;
   }
   const heel=J.rijen;let alle=heel,tel={};
