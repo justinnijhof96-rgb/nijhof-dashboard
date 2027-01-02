@@ -1152,6 +1152,106 @@ async function doeLogin(){
   k.addEventListener('click',function(){try{var p=aan()?stop.call(document):vraag.call(el,{navigationUI:'hide'});if(p&&p.catch)p.catch(function(){});}catch(e){}});
   document.addEventListener('fullscreenchange',toon);document.addEventListener('webkitfullscreenchange',toon);
 })();
+/* Boekhoudwaarschuwingen: drie oranje meldingen die niets tegenhouden en geen extra tik kosten.
+   1) meubel is al eens verkocht, 2) inkoopprijs is nul, 3) betaalwijze is niet zelf gekozen. */
+(function(){
+  var STIJL='background:#fff7ed;border:1px solid #fed7aa;color:#c2410c';
+  function vak(id,voor,na){
+    var e=document.getElementById(id);
+    if(e)return e;
+    var anker=document.getElementById(voor||na);
+    if(!anker||!anker.parentNode)return null;
+    e=document.createElement('div');e.id=id;
+    anker.parentNode.insertBefore(e,voor?anker:anker.nextSibling);
+    return e;
+  }
+  function meld(t){return '<div class="alert" style="'+STIJL+';text-align:left">\u26A0\uFE0F '+t+'</div>';}
+  function datumNL(d){var m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'-'+m[2]+'-'+m[1]:'';}
+  function naamVan(it){return esc((it&&(it.adv_titel||it.naam))||'Dit meubel');}
+
+  // ── 1 + 2: gekozen meubels nalopen ──────────────────────────────
+  var eerder={},gevraagd={};
+  function tekenMeubels(){
+    var regels=(STATE.regels||[]).filter(function(r){return r&&r.item&&r.item.id;});
+    var h='';
+    regels.forEach(function(r){
+      var v=eerder[r.item.id];
+      if(v&&v.length){
+        var x=v[0],afb=!(Number(x.verkoopprijs)>0.01);
+        h+=meld('<strong>'+naamVan(r.item)+'</strong> is al eerder '+(afb?'afgeboekt':'verkocht')
+          +(datumNL(x.datum)?' op '+datumNL(x.datum):'')+(x.factuur?' (factuur '+esc(x.factuur)+(afb?'':', '+eur(Number(x.verkoopprijs)))+')':'')
+          +'. Rond je deze verkoop af, dan staat het meubel twee keer in de omzet.');
+      }
+    });
+    regels.forEach(function(r){
+      if(!(Number(r.item.prijs)>0)){
+        h+=meld('<strong>'+naamVan(r.item)+'</strong> heeft geen inkoopprijs. De btw wordt dan over de hele verkoopprijs gerekend. Klopt dat niet, vul de inkoopprijs dan in het dashboard in.');
+      }
+    });
+    [vak('nb-w-meubel-1','items-lijst'),vak('nb-w-meubel-2','s2-item-card'),vak('nb-w-meubel-4','s4-preview')].forEach(function(e){if(e)e.innerHTML=h;});
+  }
+  function checkMeubels(){
+    tekenMeubels();
+    var ids=(STATE.regels||[]).map(function(r){return r&&r.item&&r.item.id;}).filter(function(id){return id&&!gevraagd[id];});
+    if(!ids.length)return;
+    ids.forEach(function(id){gevraagd[id]=true;});
+    _restGet('verkopen?select=item_id,factuur,datum,verkoopprijs&order=datum.desc&item_id=in.('+ids.map(encodeURIComponent).join(',')+')')
+      .then(function(rows){
+        (rows||[]).forEach(function(v){(eerder[v.item_id]=eerder[v.item_id]||[]).push(v);});
+        tekenMeubels();
+      })
+      .catch(function(e){ids.forEach(function(id){delete gevraagd[id];});console.warn('Controle eerder verkocht:',e);});
+  }
+  // na een afgeronde verkoop opnieuw vragen: het meubel is dan juist verkocht
+  function vergeet(){eerder={};gevraagd={};}
+
+  // ── 3: betaalwijze niet zelf gekozen ────────────────────────────
+  function tekenBetaal(){
+    // de melding staat direct onder de betaalknoppen waar ze over gaat
+    var vol=document.getElementById('nb-w-betaal-vol'),sect=document.getElementById('s3-vol-sect');
+    if(!vol&&sect){vol=document.createElement('div');vol.id='nb-w-betaal-vol';sect.appendChild(vol);}
+    var aan=vak('nb-w-betaal-aan',null,'s3-aan-betmethode');
+    var woppa=STATE.kanaal==='woppa',g=(STATE._bet&&STATE._bet._gekozen)||{};
+    function tekst(wat){return '<div style="margin-top:10px">'+meld('Betaalwijze niet gekozen: '+wat+' wordt als <strong>pin</strong> geboekt. Was het Tikkie, cash of bank, tik die dan aan.')+'</div>';}
+    if(vol)vol.innerHTML=(!woppa&&STATE.type==='volledig'&&!g.vol)?tekst('deze verkoop'):'';
+    if(aan)aan.innerHTML=(!woppa&&STATE.type==='aanbetaling'&&!g.aan)?tekst('de aanbetaling'):'';
+  }
+
+  // ── 2b: inkoop opslaan met prijs nul ────────────────────────────
+  function tekenInkoop(){
+    var e=vak('nb-w-inkoop',null,'ink-hint-prijs');
+    if(!e)return;
+    var nul=(typeof INKOOP!=='undefined')&&INKOOP.prijs===0;
+    e.innerHTML=nul?'<div style="margin-top:8px">'+meld('Inkoopprijs \u20AC 0: bij verkoop wordt de btw dan over de hele verkoopprijs gerekend. Goed als je het meubel gratis kreeg; anders hier de echte inkoopprijs invullen.')+'</div>':'';
+  }
+
+  // Inhaken op de bestaande functies, zonder hun werking te veranderen.
+  function haak(naam,na,voor){
+    var oud=window[naam];
+    if(typeof oud!=='function')return;
+    window[naam]=function(){
+      if(voor){try{voor.apply(this,arguments);}catch(e){console.warn(naam,e);}}
+      var uit=oud.apply(this,arguments);
+      if(na){try{na.apply(this,arguments);}catch(e){console.warn(naam,e);}}
+      return uit;
+    };
+  }
+  haak('toggleItem',checkMeubels);
+  haak('toonStap',function(n){
+    if(n===1&&!(STATE.regels||[]).length)vergeet();
+    checkMeubels();
+    if(n===3)tekenBetaal();
+  });
+  haak('kiesBet',null,function(bet,scope){
+    if(!STATE._bet)STATE._bet={};
+    if(!STATE._bet._gekozen)STATE._bet._gekozen={};
+    STATE._bet._gekozen[scope]=true;
+  });
+  haak('updateS3',tekenBetaal);
+  haak('kiesType',tekenBetaal);
+  haak('updInkStapBtn',tekenInkoop);
+})();
+
 function bevestigUitloggen(){
   if(!confirm('Uitloggen?'))return;
   localStorage.removeItem(AUTH_KEY);
