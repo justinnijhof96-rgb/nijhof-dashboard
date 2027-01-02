@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const MAANDEN=['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
-const BEDRIJF={naam:'Nijhof Brothers Furniture',adres:'Dovenetel 9, 7322 DM Apeldoorn',btw:'NL868569215B01'};
+const BEDRIJF={naam:'Nijhof Brothers Furniture',adres:'Dovenetel 9, 7322 DM Apeldoorn',btw:'NL868569215B01',kvk:'98613782'};
 const START='2027-01-01';
 const r2=x=>Math.round((Number(x)+Number.EPSILON)*100)/100;
 const num=x=>{const n=Number(x);return isNaN(n)?0:n;};
@@ -167,7 +167,7 @@ function bladen(d,ctx,P,ctl){
   const T=totalen(d),mn=maandNaam(d.maand);
   const betaald=m=>m==='contant'?'Contant':m==='pin'?'Pin':m==='bank'?'Bank':m==='tikkie'?'Tikkie':(m||'');
   /* 1. Overzicht */
-  const ov=[[{v:'Administratie '+mn,s:S.titel}],[BEDRIJF.naam+' · '+BEDRIJF.adres+' · btw '+BEDRIJF.btw],[ctx.statusTekst||''],[],
+  const ov=[[{v:'Administratie '+mn,s:S.titel}],[BEDRIJF.naam+' · '+BEDRIJF.adres+' · KvK '+BEDRIJF.kvk+' · btw '+BEDRIJF.btw],[ctx.statusTekst||''],[],
     [cK('Verkopen'),cK('Aantal'),cK('Omzet incl. btw'),cK('Inkoop'),cK('Marge'),cK('Btw'),cK('Winst')],
     ['Tweedehands (margeregeling)',T.th.n,cE(T.th.omzet),cE(T.th.inkoop),cE(T.th.marge),cE(T.th.btw),cE(T.th.winst)],
     ['Nieuw (21% btw)',T.nw.n,cE(T.nw.omzet),cE(T.nw.inkoop),null,cE(T.nw.btw),cE(T.nw.winst)]];
@@ -250,7 +250,7 @@ function nieuwPdf(jsPDF,titel,sub){
       doc.setFillColor(232,119,34);doc.rect(0,0,210,3,'F');
       doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(232,119,34);doc.text('NIJHOF BROTHERS',15,12);
       doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100,116,139);
-      doc.text(pdfTekst(BEDRIJF.adres+'  ·  btw '+BEDRIJF.btw),195,12,{align:'right'});
+      doc.text(pdfTekst(BEDRIJF.adres+'  ·  KvK '+BEDRIJF.kvk+'  ·  btw '+BEDRIJF.btw),195,12,{align:'right'});
       T.y=22;
     },
     ruimte(h){if(T.y+h>282){doc.addPage();T.pagina++;T.kop();}},

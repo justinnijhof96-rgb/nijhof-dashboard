@@ -63,7 +63,7 @@ Nijhof Brothers Furniture`;
     </table>
     <p style="margin:20px 0 24px;font-size:14px;line-height:1.5">Vragen? Antwoord gerust op deze mail.<br><br>Groet,<br><strong>Justin en Jon Nijhof</strong></p>
   </td></tr>
-  <tr><td style="background:#f9fafb;padding:14px 28px;border-top:1px solid #e5e7eb;color:#9ca3af;font-size:11px;text-align:center">Nijhof Brothers Furniture · Dovenetel 9, 7322 DM Apeldoorn · btw NL868569215B01</td></tr>
+  <tr><td style="background:#f9fafb;padding:14px 28px;border-top:1px solid #e5e7eb;color:#9ca3af;font-size:11px;text-align:center">Nijhof Brothers Furniture · Dovenetel 9, 7322 DM Apeldoorn · KvK 98613782 · btw NL868569215B01</td></tr>
 </table></body></html>`;
   return { tekst, html };
 }
